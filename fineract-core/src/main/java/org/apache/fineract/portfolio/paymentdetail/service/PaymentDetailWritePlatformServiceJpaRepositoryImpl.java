@@ -39,15 +39,12 @@ public class PaymentDetailWritePlatformServiceJpaRepositoryImpl implements Payme
     @Override
     public PaymentDetail createPaymentDetail(final JsonCommand command, final Map<String, Object> changes) {
         final Long paymentTypeId = command.longValueOfParameterNamed(PaymentDetailConstants.paymentTypeParamName);
-        if (paymentTypeId == null) {
-            return null;
+        if(paymentTypeId!=null) {
+            final PaymentType paymentType = this.paymentTypeRepository.findById(paymentTypeId)
+                    .orElseThrow(() -> new PaymentTypeNotFoundException(paymentTypeId));
+            return PaymentDetail.generatePaymentDetail(paymentType, command, changes);
         }
-
-        final PaymentType paymentType = this.paymentTypeRepository.findById(paymentTypeId)
-                .orElseThrow(() -> new PaymentTypeNotFoundException(paymentTypeId));
-        final PaymentDetail paymentDetail = PaymentDetail.generatePaymentDetail(paymentType, command, changes);
-        return paymentDetail;
-
+        return PaymentDetail.generatePaymentDetail(null,command, changes);
     }
 
     @Override

@@ -1396,7 +1396,6 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
             }
 
             final Long paymentTypeId = JdbcSupport.getLong(rs, "paymentType");
-            if (paymentTypeId != null) {
                 final String typeName = rs.getString("paymentTypeName");
                 final PaymentTypeData paymentType = PaymentTypeData.builder().id(paymentTypeId).name(typeName).build();
                 final String accountNumber = rs.getString("accountNumber");
@@ -1406,7 +1405,7 @@ public class LoanReadPlatformServiceImpl implements LoanReadPlatformService, Loa
                 final String bankNumber = rs.getString("bankNumber");
                 paymentDetailData = new PaymentDetailData(id, paymentType, accountNumber, checkNumber, routingCode, receiptNumber,
                         bankNumber);
-            }
+
 
             final LocalDate date = JdbcSupport.getLocalDate(rs, "date");
             final LocalDate submittedOnDate = JdbcSupport.getLocalDate(rs, "submittedOnDate");
