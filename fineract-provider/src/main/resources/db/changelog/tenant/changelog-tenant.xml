@@ -260,4 +260,5 @@
     <include file="parts/0239_add_retained_earning_job.xml" relativeToChangelogFile="true"/>
     <include file="parts/0240_add_retained_earning_global_configuration.xml" relativeToChangelogFile="true"/>
     <include file="parts/0242_rename_loan_external_id_constraint.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0243_rename_savings_external_id_constraint.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
