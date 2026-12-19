@@ -77,18 +77,7 @@ import org.apache.fineract.portfolio.savings.SavingsInterestCalculationDaysInYea
 import org.apache.fineract.portfolio.savings.SavingsInterestCalculationType;
 import org.apache.fineract.portfolio.savings.SavingsPeriodFrequencyType;
 import org.apache.fineract.portfolio.savings.SavingsPostingInterestPeriodType;
-import org.apache.fineract.portfolio.savings.data.DepositAccountData;
-import org.apache.fineract.portfolio.savings.data.DepositAccountInterestRateChartData;
-import org.apache.fineract.portfolio.savings.data.DepositProductData;
-import org.apache.fineract.portfolio.savings.data.FixedDepositAccountData;
-import org.apache.fineract.portfolio.savings.data.RecurringDepositAccountData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountApplicationTimelineData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountChargeData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountStatusEnumData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountSummaryData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionEnumData;
+import org.apache.fineract.portfolio.savings.data.*;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountStatusType;
 import org.apache.fineract.portfolio.savings.exception.DepositAccountNotFoundException;
 import org.apache.fineract.portfolio.tax.data.TaxGroupData;
@@ -260,6 +249,7 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
     @Override
     public DepositAccountData retrieveOneWithChartSlabs(final DepositAccountType depositAccountType, Long accountId) {
         DepositAccountData depositAccount = this.retrieveOne(depositAccountType, accountId);
+        Integer subStatus = depositAccount.getSubStatus();
         DepositAccountInterestRateChartData chart = this.accountChartReadPlatformService.retrieveOneWithSlabsOnAccountId(accountId);
 
         if (depositAccountType == DepositAccountType.FIXED_DEPOSIT) {
@@ -274,8 +264,36 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             depositAccount = RecurringDepositAccountData.withInterestChartAndRecurringDetails((RecurringDepositAccountData) depositAccount,
                     chart, frequency, frequencyType);
         }
-
+        depositAccount.setSubStatus(subStatus);
         return depositAccount;
+    }
+
+    @Override
+    public Collection<FixedDepositRenewelData> retrieveRenewal(Long accountId) {
+        FDRenewalMapper mapper= new FDRenewalMapper();
+        String query = "select " + mapper.schema() + " where fd_id=?";
+        return this.jdbcTemplate.query(query.toString(), mapper, new Object[] { accountId });
+
+    }
+
+    private static final class FDRenewalMapper implements RowMapper<FixedDepositRenewelData>{
+        private final StringBuilder sqlBuilder = new StringBuilder(
+                "fd_id as id, renewel_id as r_id, withdraw_amount as w_amt, renewal_amount as t_amt, 					full_renewal as f_ren"
+        )
+                .append(" from m_Fixed_Deposit_Renewel "); //
+        public String schema() {
+            return this.sqlBuilder.toString();
+        }
+        @Override
+        public FixedDepositRenewelData mapRow(ResultSet rs, int rowNum) throws SQLException {
+            final Long fdid = rs.getLong("id");
+            final Long renewalid = rs.getLong("r_id");
+            final BigDecimal withdrawamt = rs.getBigDecimal("w_amt");
+            final BigDecimal transactionamt = rs.getBigDecimal("t_amt");
+            final Integer fullrenewal = rs.getInt("f_ren");
+
+            return new FixedDepositRenewelData(fdid, renewalid, withdrawamt, transactionamt, fullrenewal);
+        }
     }
 
     @Override
@@ -507,6 +525,22 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
                 CalendarEntityType.SAVINGS.getValue(), CalendarType.COLLECTION.getValue());
     }
 
+    @Override
+    public Collection<DepositAccountData> retrieveAllAccountsByStatusWithWaitPeriod(final DepositAccountType depositAccountType, Integer status,
+                                                                                    Integer waitPeriod) {
+
+        this.context.authenticatedUser();
+        final FixedDepositAccountMapper depositAccountMapper = new FixedDepositAccountMapper();// this.getDepositAccountMapper(depositAccountType);
+        if (depositAccountMapper == null) return null;
+
+        final StringBuilder sqlBuilder = new StringBuilder(400);
+        sqlBuilder.append("select ");
+        sqlBuilder.append(depositAccountMapper.schema());
+        sqlBuilder.append(" where sa.deposit_type_enum = ? and sa.status_enum = ? and datp.maturity_date >= CURRENT_DATE - (? + 1) ");
+
+        return this.jdbcTemplate.query(sqlBuilder.toString(), depositAccountMapper, new Object[] { depositAccountType.getValue(), status, waitPeriod });
+    }
+
     private DepositAccountMapper getDepositAccountMapper(final DepositAccountType depositAccountType) {
         if (depositAccountType == DepositAccountType.FIXED_DEPOSIT) {
             return FIXED_DEPOSIT_ACCOUNT_MAPPER;
@@ -602,6 +636,11 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
         public static final String TOTAL_WITHHOLD_TAX = "totalWithholdTax";
         public static final String INTEREST_POSTED_TILL_DATE = "interestPostedTillDate";
         public static final String WITH_HOLD_TAX = "withHoldTax";
+        public static final String AUTO_RENEWAL = "autoRenewal";
+        public static final String RENEWAL_INTEREST_RATE = "renewalInterestRate";
+        public static final String RENEWAL_MATURITY_AMOUNT = "renewalMaturityAmount";
+        public static final String RENEWAL_MATURITY_DATE = "renewalMaturityDate";
+        public static final String SUB_STATUS = "subStatus";
         public static final String TAX_GROUP_ID = "taxGroupId";
         public static final String TAX_GROUP_NAME = "taxGroupName";
         private final String selectFieldsSql;
@@ -660,7 +699,12 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             selectFieldsSqlBuilder.append("sa.deposit_type_enum as depositTypeId, ");
             selectFieldsSqlBuilder.append("sa.min_balance_for_interest_calculation as minBalanceForInterestCalculation, ");
             selectFieldsSqlBuilder.append("sa.withhold_tax as withHoldTax,");
-            selectFieldsSqlBuilder.append("tg.id as taxGroupId, tg.name as taxGroupName ");
+            selectFieldsSqlBuilder.append("sa.enable_autorenewal as autoRenewal,");
+            selectFieldsSqlBuilder.append("sa.renewal_interest_rate as renewalInterestRate, ");
+            selectFieldsSqlBuilder.append("sa.renewal_maturity_amount as renewalMaturityAmount, ");
+            selectFieldsSqlBuilder.append("sa.renewal_maturity_date as renewalMaturityDate, ");
+            selectFieldsSqlBuilder.append("tg.id as taxGroupId, tg.name as taxGroupName, ");
+            selectFieldsSqlBuilder.append("sa.sub_status_enum as subStatus ");
 
             this.selectFieldsSql = selectFieldsSqlBuilder.toString();
 
@@ -804,6 +848,12 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             final LocalDate interestPostedTillDate = JdbcSupport.getLocalDate(rs, INTEREST_POSTED_TILL_DATE);
 
             final boolean withHoldTax = rs.getBoolean(WITH_HOLD_TAX);
+            final boolean autoRenewal = rs.getBoolean(AUTO_RENEWAL);
+            final BigDecimal renewalInterestRate = rs.getBigDecimal(RENEWAL_INTEREST_RATE);
+            final BigDecimal renewalMaturityAmount = rs.getBigDecimal(RENEWAL_MATURITY_AMOUNT);
+            final LocalDate renewalMaturityDate =JdbcSupport.getLocalDate(rs, RENEWAL_MATURITY_DATE);
+            final Integer subStatus = JdbcSupport.getInteger(rs, SUB_STATUS);
+
             final Long taxGroupId = JdbcSupport.getLong(rs, TAX_GROUP_ID);
             final String taxGroupName = rs.getString(TAX_GROUP_NAME);
             TaxGroupData taxGroupData = null;
@@ -816,12 +866,13 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
                     totalWithdrawalFees, totalAnnualFees, totalInterestEarned, totalInterestPosted, accountBalance, totalFeeCharge,
                     totalPenaltyCharge, totalOverdraftInterestDerived, totalWithholdTax, null, null, availableBalance,
                     interestPostedTillDate);
-
-            return DepositAccountData.instance(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
+            DepositAccountData deposit =  DepositAccountData.instance(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
                     fieldOfficerId, fieldOfficerName, status, timeline, currency, nominalAnnualInterestRate, interestCompoundingPeriodType,
                     interestPostingPeriodType, interestCalculationType, interestCalculationDaysInYearType, minRequiredOpeningBalance,
                     lockinPeriodFrequency, lockinPeriodFrequencyType, withdrawalFeeForTransfers, summary, depositType,
-                    minBalanceForInterestCalculation, withHoldTax, taxGroupData);
+                    minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroupData, renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
+            deposit.setSubStatus(subStatus);
+            return deposit;
         }
     }
 
@@ -882,6 +933,7 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
         public FixedDepositAccountData mapRow(final ResultSet rs, @SuppressWarnings("unused") final int rowNum) throws SQLException {
 
             final DepositAccountData depositAccountData = super.mapRow(rs);
+            Integer subStatus = depositAccountData.getSubStatus();
             final boolean preClosurePenalApplicable = rs.getBoolean(PRE_CLOSURE_PENAL_APPLICABLE);
             final BigDecimal preClosurePenalInterest = JdbcSupport.getBigDecimalDefaultToNullIfZero(rs, PRE_CLOSURE_PENAL_INTEREST);
             final Integer preClosurePenalInterestOnTypeId = JdbcSupport.getInteger(rs, PRE_CLOSURE_PENAL_INTEREST_ON_ID);
@@ -916,10 +968,12 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
 
             final Long transferToSavingsId = JdbcSupport.getLong(rs, TRANSFER_TO_SAVINGS_ID);
 
-            return FixedDepositAccountData.instance(depositAccountData, preClosurePenalApplicable, preClosurePenalInterest,
+            FixedDepositAccountData fixedDeposit =  FixedDepositAccountData.instance(depositAccountData, preClosurePenalApplicable, preClosurePenalInterest,
                     preClosurePenalInterestOnType, minDepositTerm, maxDepositTerm, minDepositTermType, maxDepositTermType,
                     inMultiplesOfDepositTerm, inMultiplesOfDepositTermType, depositAmount, maturityAmount, maturityDate, depositPeriod,
                     depositPeriodFrequencyType, onAccountClosureType, transferInterestToSavings, transferToSavingsId);
+            fixedDeposit.setSubStatus(subStatus);
+            return fixedDeposit;
         }
     }
 
@@ -1231,6 +1285,7 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
         public static final String WITHDRAWAL_FEE_FOR_TRANSFERS = "withdrawalFeeForTransfers";
         public static final String MIN_BALANCE_FOR_INTEREST_CALCULATION = "minBalanceForInterestCalculation";
         public static final String WITH_HOLD_TAX = "withHoldTax";
+        public static final String AUTO_RENEWAL = "autoRenewal";
         public static final String TAX_GROUP_ID = "taxGroupId";
         public static final String TAX_GROUP_NAME = "taxGroupName";
         private final String selectFieldsSql;
@@ -1261,6 +1316,7 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             selectFieldsSqlBuilder.append("sa.deposit_type_enum as depositTypeId, ");
             selectFieldsSqlBuilder.append("sa.min_balance_for_interest_calculation as minBalanceForInterestCalculation, ");
             selectFieldsSqlBuilder.append("sa.withhold_tax as withHoldTax,");
+            selectFieldsSqlBuilder.append("sa.enable_autorenewal as autoRenewal,");
             selectFieldsSqlBuilder.append("tg.id as taxGroupId, tg.name as taxGroupName ");
 
             this.selectFieldsSql = selectFieldsSqlBuilder.toString();
@@ -1349,6 +1405,10 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
             final SavingsAccountApplicationTimelineData timeline = SavingsAccountApplicationTimelineData.templateDefault();
 
             final boolean withHoldTax = rs.getBoolean(WITH_HOLD_TAX);
+            final boolean autoRenewal = rs.getBoolean(AUTO_RENEWAL);
+            final BigDecimal renewalInterestRate = null;
+            final BigDecimal renewalMaturityAmount = null;
+            final LocalDate renewalMaturityDate = null;
             final Long taxGroupId = JdbcSupport.getLong(rs, TAX_GROUP_ID);
             final String taxGroupName = rs.getString(TAX_GROUP_NAME);
             TaxGroupData taxGroupData = null;
@@ -1360,7 +1420,7 @@ public class DepositAccountReadPlatformServiceImpl implements DepositAccountRead
                     fieldOfficerId, fieldOfficerName, status, timeline, currency, nominalAnnualIterestRate, interestCompoundingPeriodType,
                     interestPostingPeriodType, interestCalculationType, interestCalculationDaysInYearType, minRequiredOpeningBalance,
                     lockinPeriodFrequency, lockinPeriodFrequencyType, withdrawalFeeForTransfers, summary, depositType,
-                    minBalanceForInterestCalculation, withHoldTax, taxGroupData);
+                    minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroupData, renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
         }
     }
 

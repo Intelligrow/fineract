@@ -28,6 +28,7 @@ import org.apache.fineract.organisation.staff.domain.Staff;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountData;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
 import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
+import org.apache.fineract.portfolio.savings.domain.SavingsProduct;
 
 public interface SavingsAccountWritePlatformService {
 
@@ -91,6 +92,7 @@ public interface SavingsAccountWritePlatformService {
 
     void postInterest(SavingsAccount account, boolean postInterestAs, LocalDate transactionDate, boolean backdatedTxnsAllowedTill);
 
+    void updaterenewalMaturityDateAndAmount(final SavingsAccount account, final SavingsProduct product);
     // SavingsAccountData postInterest(SavingsAccountData account, boolean
     // postInterestAs, LocalDate transactionDate,
     // boolean backdatedTxnsAllowedTill);

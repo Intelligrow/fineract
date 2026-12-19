@@ -21,6 +21,8 @@ package org.apache.fineract.portfolio.savings.data;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
+
 import lombok.Getter;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
@@ -79,6 +81,10 @@ public final class FixedDepositAccountData extends DepositAccountData {
     private String locale;
     private LocalDate submittedOnDate;
     private Long depositPeriodFrequencyId;
+    private List<DepositAccountAutoRenewalHistoryData> history;
+    private Collection<FixedDepositRenewelData> fixedDepositRenewelData;
+
+
 
     public static FixedDepositAccountData importInstance(Long clientId, Long productId, Long fieldOfficerId, LocalDate submittedOnDate,
             EnumOptionData interestCompoundingPeriodTypeEnum, EnumOptionData interestPostingPeriodTypeEnum,
@@ -168,8 +174,9 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 preClosurePenalInterestOnType, preClosurePenalInterestOnTypeOptions, minDepositTerm, maxDepositTerm, minDepositTermType,
                 maxDepositTermType, inMultiplesOfDepositTerm, inMultiplesOfDepositTermType, depositAmount, maturityAmount, maturityDate,
                 depositPeriod, depositPeriodFrequency, periodFrequencyTypeOptions, depositType, onAccountClosure, onAccountClosureOptions,
-                paymentTypeOptions, savingsAccountDatas, linkedAccount, transferInterestToSavings, depositAccountData.withHoldTax,
-                depositAccountData.taxGroup, maturityInstructionOptions, transferToSavingsId, transferToSavingsAccount);
+                paymentTypeOptions, savingsAccountDatas, linkedAccount, transferInterestToSavings, depositAccountData.withHoldTax, depositAccountData.autoRenewal,
+                depositAccountData.taxGroup, depositAccountData.renewalInterestRate, depositAccountData.renewalMaturityAmount,
+                depositAccountData.renewalMaturityDate, maturityInstructionOptions, transferToSavingsId, transferToSavingsAccount);
     }
 
     public static FixedDepositAccountData withInterestChart(final FixedDepositAccountData account,
@@ -190,8 +197,8 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 account.inMultiplesOfDepositTermType, account.depositAmount, account.maturityAmount, account.maturityDate,
                 account.depositPeriod, account.depositPeriodFrequency, account.periodFrequencyTypeOptions, account.depositType,
                 account.onAccountClosure, account.onAccountClosureOptions, account.paymentTypeOptions, account.savingsAccounts,
-                account.linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.taxGroup,
-                account.maturityInstructionOptions, account.transferToSavingsId, account.transferToSavingsAccount);
+                account.linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.autoRenewal, account.taxGroup,
+                account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate, account.maturityInstructionOptions, account.transferToSavingsId, account.transferToSavingsAccount);
     }
 
     public static FixedDepositAccountData associationsAndTemplate(final FixedDepositAccountData account, FixedDepositAccountData template,
@@ -218,7 +225,8 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 account.inMultiplesOfDepositTermType, account.depositAmount, account.maturityAmount, account.maturityDate,
                 account.depositPeriod, account.depositPeriodFrequency, template.periodFrequencyTypeOptions, account.depositType,
                 account.onAccountClosure, account.onAccountClosureOptions, account.paymentTypeOptions, template.savingsAccounts,
-                linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.taxGroup, account.maturityInstructionOptions,
+                linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.autoRenewal, account.taxGroup,
+                account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate, account.maturityInstructionOptions,
                 account.transferToSavingsId, transferToSavingsAccount);
     }
 
@@ -249,7 +257,8 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 account.inMultiplesOfDepositTermType, account.depositAmount, account.maturityAmount, account.maturityDate,
                 account.depositPeriod, account.depositPeriodFrequency, periodFrequencyTypeOptions, account.depositType,
                 account.onAccountClosure, account.onAccountClosureOptions, account.paymentTypeOptions, savingsAccounts,
-                account.linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.taxGroup, maturityInstructionOptions,
+                account.linkedAccount, account.transferInterestToSavings, account.withHoldTax, account.autoRenewal, account.taxGroup,
+                account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate, maturityInstructionOptions,
                 account.transferToSavingsId, account.transferToSavingsAccount);
     }
 
@@ -279,6 +288,10 @@ public final class FixedDepositAccountData extends DepositAccountData {
         final SavingsAccountSummaryData summary = null;
         final Collection<SavingsAccountTransactionData> transactions = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
         final TaxGroupData taxGroup = null;
 
         final Collection<DepositProductData> productOptions = null;
@@ -334,7 +347,7 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 maxDepositTerm, minDepositTermType, maxDepositTermType, inMultiplesOfDepositTerm, inMultiplesOfDepositTermType,
                 depositAmount, maturityAmount, maturityDate, depositPeriod, depositPeriodFrequency, periodFrequencyTypeOptions, depositType,
                 onAccountClosure, onAccountClosureOptions, paymentTypeOptions, savingsAccountDatas, linkedAccount,
-                transferInterestToSavings, withHoldTax, taxGroup, maturityInstructionOptions, transferToSavingsId,
+                transferInterestToSavings, withHoldTax, autoRenewal, taxGroup,renewalInterestRate, renewalMaturityAmount, renewalMaturityDate, maturityInstructionOptions, transferToSavingsId,
                 transferToSavingsAccount);
     }
 
@@ -403,6 +416,10 @@ public final class FixedDepositAccountData extends DepositAccountData {
         final EnumOptionData depositType = SavingsEnumerations.depositType(DepositAccountType.FIXED_DEPOSIT.getValue());
         final PortfolioAccountData linkedAccount = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
         final TaxGroupData taxGroup = null;
         final Collection<EnumOptionData> maturityInstructionOptions = null;
         final Long transferToSavingsId = null;
@@ -419,7 +436,7 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 maxDepositTerm, minDepositTermType, maxDepositTermType, inMultiplesOfDepositTerm, inMultiplesOfDepositTermType,
                 depositAmount, maturityAmount, maturityDate, depositPeriod, depositPeriodFrequency, periodFrequencyTypeOptions, depositType,
                 onAccountClosure, onAccountClosureOptions, paymentTypeOptions, savingsAccountDatas, linkedAccount,
-                transferInterestToSavings, withHoldTax, taxGroup, maturityInstructionOptions, transferToSavingsId,
+                transferInterestToSavings, withHoldTax, autoRenewal, taxGroup,renewalInterestRate, renewalMaturityAmount, renewalMaturityDate, maturityInstructionOptions, transferToSavingsId,
                 transferToSavingsAccount);
     }
 
@@ -443,7 +460,8 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 account.inMultiplesOfDepositTermType, account.depositAmount, account.maturityAmount, account.maturityDate,
                 account.depositPeriod, account.depositPeriodFrequency, account.periodFrequencyTypeOptions, account.depositType,
                 account.onAccountClosure, onAccountClosureOptions, paymentTypeOptions, savingsAccountDatas, account.linkedAccount,
-                account.transferInterestToSavings, account.withHoldTax, account.taxGroup, account.maturityInstructionOptions,
+                account.transferInterestToSavings, account.withHoldTax, account.autoRenewal, account.taxGroup,
+                account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate, account.maturityInstructionOptions,
                 account.transferToSavingsId, account.transferToSavingsAccount);
 
     }
@@ -474,8 +492,9 @@ public final class FixedDepositAccountData extends DepositAccountData {
             final Collection<EnumOptionData> periodFrequencyTypeOptions, final EnumOptionData depositType,
             final EnumOptionData onAccountClosure, final Collection<EnumOptionData> onAccountClosureOptions,
             final Collection<PaymentTypeData> paymentTypeOptions, final Collection<SavingsAccountData> savingsAccountDatas,
-            final PortfolioAccountData linkedAccount, final Boolean transferInterestToSavings, final boolean withHoldTax,
-            final TaxGroupData taxGroup, final Collection<EnumOptionData> maturityInstructionOptions, final Long transferToSavingsId,
+            final PortfolioAccountData linkedAccount, final Boolean transferInterestToSavings, final boolean withHoldTax,final boolean autoRenewal,
+            final TaxGroupData taxGroup,final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final LocalDate renewalMaturityDate,
+            final Collection<EnumOptionData> maturityInstructionOptions, final Long transferToSavingsId,
             final PortfolioAccountData transferToSavingsAccount) {
 
         super(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName, fieldofficerId, fieldofficerName,
@@ -484,7 +503,8 @@ public final class FixedDepositAccountData extends DepositAccountData {
                 lockinPeriodFrequencyType, withdrawalFeeForTransfers, summary, transactions, productOptions, fieldOfficerOptions,
                 interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges,
-                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, taxGroup);
+                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
 
         this.preClosurePenalApplicable = preClosurePenalApplicable;
         this.preClosurePenalInterest = preClosurePenalInterest;
@@ -540,5 +560,20 @@ public final class FixedDepositAccountData extends DepositAccountData {
 
     public void setActivationCharge(BigDecimal activationCharge) {
         this.activationCharge = activationCharge;
+    }
+
+    public List<DepositAccountAutoRenewalHistoryData> getHistory() {
+        return history;
+    }
+
+    public void setHistory(List<DepositAccountAutoRenewalHistoryData> history) {
+        this.history = history;
+    }
+    public Collection<FixedDepositRenewelData> getFixedDepositRenewelData() {
+        return fixedDepositRenewelData;
+    }
+
+    public void setFixedDepositRenewelData(Collection<FixedDepositRenewelData> fixedDepositRenewelData) {
+        this.fixedDepositRenewelData = fixedDepositRenewelData;
     }
 }

@@ -313,6 +313,10 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
             sqlBuilder.append("sa.is_lien_allowed as lienAllowed, ");
             sqlBuilder.append("sa.on_hold_funds_derived as onHoldFunds, ");
             sqlBuilder.append("sa.withhold_tax as withHoldTax, ");
+            sqlBuilder.append("sa.enable_autorenewal as autoRenewal, ");
+            sqlBuilder.append("sa.renewal_interest_rate as renewalInterestRate, ");
+            sqlBuilder.append("sa.renewal_maturity_amount as renewalMaturityAmount, ");
+            sqlBuilder.append("sa.renewal_maturity_date as renewalMaturityDate, ");
             sqlBuilder.append("sa.total_withhold_tax_derived as totalWithholdTax, ");
             sqlBuilder.append("sa.last_interest_calculation_date as lastInterestCalculationDate, ");
             sqlBuilder.append("sa.total_savings_amount_on_hold as onHoldAmount, ");
@@ -523,6 +527,10 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     summary.setPrevInterestPostedTillDate(interestPostedTillDate);
 
                     final boolean withHoldTax = rs.getBoolean("withHoldTax");
+                    final boolean autoRenewal = rs.getBoolean("autoRenewal");
+                    final BigDecimal renewalInterestRate = rs.getBigDecimal("renewalInterestRate");
+                    final BigDecimal renewalMaturityAmount = rs.getBigDecimal("renewalMaturityAmount");
+                    final LocalDate renewalMaturityDate =JdbcSupport.getLocalDate(rs, "renewalMaturityDate");
                     final Long taxGroupId = JdbcSupport.getLongDefaultToNullIfZero(rs, "taxGroupId");
                     TaxGroupData taxGroupData = null;
                     if (taxGroupId != null) {
@@ -576,7 +584,8 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                             interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                             withdrawalFeeForTransfers, summary, allowOverdraft, overdraftLimit, minRequiredBalance,
                             enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation, onHoldFunds,
-                            nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroupData,
+                            nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax,autoRenewal, taxGroupData,
+                            renewalInterestRate, renewalMaturityAmount, renewalMaturityDate,
                             lastActiveTransactionDate, isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat,
                             onHoldAmount);
 
@@ -758,6 +767,7 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
             sqlBuilder.append("sa.is_lien_allowed as lienAllowed, ");
             sqlBuilder.append("sa.on_hold_funds_derived as onHoldFunds, ");
             sqlBuilder.append("sa.withhold_tax as withHoldTax, ");
+            sqlBuilder.append("sp.enable_autorenewal as autoRenewal,");
             sqlBuilder.append("sa.total_withhold_tax_derived as totalWithholdTax, ");
             sqlBuilder.append("sa.last_interest_calculation_date as lastInterestCalculationDate, ");
             sqlBuilder.append("sa.interest_posted_till_date as interestPostedTillDate, ");
@@ -972,6 +982,10 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     availableBalance, interestPostedTillDate);
 
             final boolean withHoldTax = rs.getBoolean("withHoldTax");
+            final boolean autoRenewal = rs.getBoolean("autoRenewal");
+            final BigDecimal renewalInterestRate = null;
+            final BigDecimal renewalMaturityAmount = null;
+            final LocalDate renewalMaturityDate = null;
             final Long taxGroupId = JdbcSupport.getLong(rs, "taxGroupId");
             final String taxGroupName = rs.getString("taxGroupName");
             TaxGroupData taxGroupData = null;
@@ -985,8 +999,8 @@ public class SavingsAccountReadPlatformServiceImpl implements SavingsAccountRead
                     interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                     withdrawalFeeForTransfers, summary, allowOverdraft, overdraftLimit, minRequiredBalance, enforceMinRequiredBalance,
                     maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation, onHoldFunds, nominalAnnualInterestRateOverdraft,
-                    minOverdraftForInterestCalculation, withHoldTax, taxGroupData, lastActiveTransactionDate, isDormancyTrackingActive,
-                    daysToInactive, daysToDormancy, daysToEscheat, onHoldAmount);
+                    minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroupData, renewalInterestRate, renewalMaturityAmount, renewalMaturityDate,
+                    lastActiveTransactionDate, isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, onHoldAmount);
         }
     }
 

@@ -252,7 +252,8 @@ public class SavingsAccountTemplateReadPlatformServiceImpl implements SavingsAcc
             sqlBuilder.append("sp.overdraft_limit as overdraftLimit, ");
             sqlBuilder.append("sp.nominal_annual_interest_rate_overdraft as nominalAnnualInterestRateOverdraft, ");
             sqlBuilder.append("sp.min_overdraft_for_interest_calculation as minOverdraftForInterestCalculation, ");
-            sqlBuilder.append("sp.withhold_tax as withHoldTax,");
+            sqlBuilder.append("sp.withhold_tax as withHoldTax, ");
+            sqlBuilder.append("sp.enable_autorenewal as autoRenewal,");
             sqlBuilder.append("tg.id as taxGroupId, tg.name as taxGroupName, ");
 
             // sqlBuilder.append("sp.annual_fee_amount as annualFeeAmount,");
@@ -349,6 +350,7 @@ public class SavingsAccountTemplateReadPlatformServiceImpl implements SavingsAcc
              */
 
             final boolean withHoldTax = rs.getBoolean("withHoldTax");
+            final boolean isAutoRenewal = rs.getBoolean("autoRenewal");
             final Long taxGroupId = JdbcSupport.getLong(rs, "taxGroupId");
             final String taxGroupName = rs.getString("taxGroupName");
             TaxGroupData taxGroupData = null;
@@ -394,7 +396,7 @@ public class SavingsAccountTemplateReadPlatformServiceImpl implements SavingsAcc
                     interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                     withdrawalFeeForTransfers, summary, allowOverdraft, overdraftLimit, minRequiredBalance, enforceMinRequiredBalance,
                     maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation, onHoldFunds, nominalAnnualInterestRateOverdraft,
-                    minOverdraftForInterestCalculation, withHoldTax, taxGroupData, lastActiveTransactionDate, isDormancyTrackingActive,
+                    minOverdraftForInterestCalculation, withHoldTax, isAutoRenewal, taxGroupData, null, null, null, lastActiveTransactionDate, isDormancyTrackingActive,
                     daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
         }
     }

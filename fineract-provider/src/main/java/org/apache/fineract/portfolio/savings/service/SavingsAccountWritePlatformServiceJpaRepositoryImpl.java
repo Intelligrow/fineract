@@ -34,18 +34,10 @@ import com.google.gson.JsonElement;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -97,27 +89,12 @@ import org.apache.fineract.portfolio.note.domain.Note;
 import org.apache.fineract.portfolio.note.domain.NoteRepository;
 import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
 import org.apache.fineract.portfolio.paymentdetail.service.PaymentDetailWritePlatformService;
+import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.SavingsAccountTransactionType;
 import org.apache.fineract.portfolio.savings.SavingsApiConstants;
 import org.apache.fineract.portfolio.savings.SavingsTransactionBooleanValues;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountChargeDataValidator;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountDataValidator;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionDTO;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionDataValidator;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountOnHoldTransaction;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountOnHoldTransactionRepository;
-import org.apache.fineract.portfolio.savings.domain.GSIMRepositoy;
-import org.apache.fineract.portfolio.savings.domain.GroupSavingsIndividualMonitoring;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountAssembler;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountCharge;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountChargeRepositoryWrapper;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountRepositoryWrapper;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountStatusType;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository;
+import org.apache.fineract.portfolio.savings.data.*;
+import org.apache.fineract.portfolio.savings.domain.*;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException;
 import org.apache.fineract.portfolio.savings.exception.PostInterestAsOnDateException.PostInterestAsOnExceptionType;
 import org.apache.fineract.portfolio.savings.exception.PostInterestClosingDateException;
@@ -169,6 +146,8 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
     private final SavingsAccountActivationService savingsAccountActivationService;
     private final ExternalIdFactory externalIdFactory;
     private final ErrorHandler errorHandler;
+    private final DepositAccountAssembler depositAccountAssembler;
+    private final DepositAccountAutoRenewalHistoryRepository depositAccountAutoRenewalHistoryRepository;
 
     @Transactional
     @Override
@@ -647,6 +626,59 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
             postJournalEntries(account, existingTransactionIds, existingReversedTransactionIds, backdatedTxnsAllowedTill);
         }
     }
+    public void updaterenewalMaturityDateAndAmount(SavingsAccount account, SavingsProduct product) {
+        final MathContext mc = MathContext.DECIMAL64;
+
+        final FixedDepositAccount fd = (FixedDepositAccount) this.depositAccountAssembler.assembleFrom(account.getId(),
+                DepositAccountType.FIXED_DEPOSIT);
+
+        List <DepositAccountAutoRenewalHistory> histories = this.depositAccountAutoRenewalHistoryRepository.findBySavingsAccount(account.getId());
+
+        DepositAccountAutoRenewalHistory lastHistory = null;
+
+
+        if (histories != null && !histories.isEmpty())
+            lastHistory = histories.get(histories.size()-1);
+
+
+        if(lastHistory != null) {
+            lastHistory.setCloseAmount(fd.getAccountTermAndPreClosure().getMaturityAmount());
+            lastHistory.setCloseDate( Date.from(fd.getAccountTermAndPreClosure().getMaturityDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        }
+
+        account.renewalMaturityDateAndAmount(mc, account.retreiveOrderedNonInterestPostingTransactions() , false, this.configurationDomainService.isSavingsInterestPostingAtCurrentPeriodEnd(),
+                this.configurationDomainService.retrieveFinancialYearBeginningMonth(), product);
+
+        if(lastHistory != null) {
+            lastHistory.setInterestRate(account.getNominalAnnualInterestRate());
+            this.depositAccountAutoRenewalHistoryRepository.save(lastHistory);
+        }
+
+
+        this.savingAccountRepositoryWrapper.save(account);
+
+        DepositAccountAutoRenewalHistory history = new DepositAccountAutoRenewalHistory();
+
+        final FixedDepositAccount newAcc = (FixedDepositAccount) this.depositAccountAssembler.assembleFrom(account.getId(),
+                DepositAccountType.FIXED_DEPOSIT);
+
+
+        history.setSavingsAccount(account);
+        history.setRenewalCycle(account.getSubStatus());
+        history.setPeriod(String.valueOf(fd.getAccountTermAndPreClosure().depositPeriod()) +
+                SavingsEnumerations.lockinPeriodFrequencyType(fd.getAccountTermAndPreClosure().depositPeriodFrequencyType()).getValue());
+
+        history.setActivationDate(account.getRenewalMaturityDate());
+        history.setMaturityDate(Date.from(newAcc.getAccountTermAndPreClosure().getMaturityDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+
+        history.setPrincipalAmount(account.getRenewalMaturityAmount());
+        history.setAmount(newAcc.getAccountTermAndPreClosure().getMaturityAmount());
+        history.setInterestAmount(newAcc.getAccountTermAndPreClosure().getMaturityAmount().subtract(account.getRenewalMaturityAmount()));
+
+        this.depositAccountAutoRenewalHistoryRepository.save(history);
+
+    }
+
 
     private void updateManualInterestPostingExternalId(final SavingsAccount account, final ExternalId externalId,
             final LocalDate transactionDate, final boolean backdatedTxnsAllowedTill) {
