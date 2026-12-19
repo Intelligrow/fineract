@@ -55,6 +55,7 @@ public class DepositProductData {
     protected final BigDecimal minBalanceForInterestCalculation;
     protected final boolean withHoldTax;
     protected final TaxGroupData taxGroup;
+    protected final boolean autoRenewal;
 
     // accounting
     protected final EnumOptionData accountingRule;
@@ -114,6 +115,7 @@ public class DepositProductData {
         final Collection<ChargeToGLAccountMapper> penaltyToIncomeAccountMappings = null;
         final Collection<InterestRateChartData> interestRateCharts = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
         final TaxGroupData taxGroup = null;
 
         return new DepositProductData(id, name, shortName, description, currency, nominalAnnualInterestRate, interestCompoundingPeriodType,
@@ -122,7 +124,7 @@ public class DepositProductData {
                 interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, paymentTypeOptions,
                 accountingRuleOptions, accountingMappingOptions, charges, chargeOptions, penaltyOptions, feeToIncomeAccountMappings,
-                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, taxGroup,
+                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
                 taxGroupOptions);
     }
 
@@ -139,7 +141,7 @@ public class DepositProductData {
                 existingProduct.paymentTypeOptions, existingProduct.accountingRuleOptions, existingProduct.accountingMappingOptions,
                 charges, existingProduct.chargeOptions, existingProduct.penaltyOptions, existingProduct.feeToIncomeAccountMappings,
                 existingProduct.penaltyToIncomeAccountMappings, existingProduct.interestRateCharts, existingProduct.chartTemplate,
-                existingProduct.minBalanceForInterestCalculation, existingProduct.withHoldTax, existingProduct.taxGroup,
+                existingProduct.minBalanceForInterestCalculation, existingProduct.withHoldTax, existingProduct.autoRenewal, existingProduct.taxGroup,
                 existingProduct.taxGroupOptions);
     }
 
@@ -172,7 +174,7 @@ public class DepositProductData {
                 accountingMappingOptions, existingProduct.charges, chargeOptions, penaltyOptions,
                 existingProduct.feeToIncomeAccountMappings, existingProduct.penaltyToIncomeAccountMappings,
                 existingProduct.interestRateCharts, chartTemplate, existingProduct.minBalanceForInterestCalculation,
-                existingProduct.withHoldTax, existingProduct.taxGroup, taxGroupOptions);
+                existingProduct.withHoldTax, existingProduct.autoRenewal, existingProduct.taxGroup, taxGroupOptions);
     }
 
     public static DepositProductData withAccountingDetails(final DepositProductData existingProduct,
@@ -204,7 +206,7 @@ public class DepositProductData {
                 withdrawalFeeTypeOptions, paymentTypeOptions, accountingRuleOptions, accountingMappingOptions, existingProduct.charges,
                 chargeOptions, penaltyOptions, feeToIncomeAccountMappings, penaltyToIncomeAccountMappings,
                 existingProduct.interestRateCharts, existingProduct.chartTemplate, existingProduct.minBalanceForInterestCalculation,
-                existingProduct.withHoldTax, existingProduct.taxGroup, taxGroupOptions);
+                existingProduct.withHoldTax, existingProduct.autoRenewal, existingProduct.taxGroup, taxGroupOptions);
     }
 
     public static DepositProductData instance(final Long id, final String name, final String shortName, final String description,
@@ -212,7 +214,7 @@ public class DepositProductData {
             final EnumOptionData interestPostingPeriodType, final EnumOptionData interestCalculationType,
             final EnumOptionData interestCalculationDaysInYearType, final Integer lockinPeriodFrequency,
             final EnumOptionData lockinPeriodFrequencyType, final EnumOptionData accountingType,
-            final BigDecimal minBalanceForInterestCalculation, boolean withHoldTax, TaxGroupData taxGroup) {
+            final BigDecimal minBalanceForInterestCalculation, boolean withHoldTax, boolean autoRenewal, TaxGroupData taxGroup) {
 
         final Map<String, Object> accountingMappings = null;
         final Collection<PaymentTypeToGLAccountMapper> paymentChannelToFundSourceMappings = null;
@@ -242,7 +244,7 @@ public class DepositProductData {
                 interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, paymentTypeOptions,
                 accountingRuleOptions, accountingMappingOptions, charges, chargeOptions, penaltyOptions, feeToIncomeAccountMappings,
-                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, taxGroup,
+                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
                 taxGroupOptions);
     }
 
@@ -282,6 +284,7 @@ public class DepositProductData {
         final Collection<InterestRateChartData> interestRateCharts = null;
         final InterestRateChartData chartTemplate = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
         final TaxGroupData taxGroup = null;
         final Collection<TaxGroupData> taxGroupOptions = null;
 
@@ -291,7 +294,7 @@ public class DepositProductData {
                 interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, paymentTypeOptions,
                 accountingRuleOptions, accountingMappingOptions, charges, chargeOptions, penaltyOptions, feeToIncomeAccountMappings,
-                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, taxGroup,
+                penaltyToIncomeAccountMappings, interestRateCharts, chartTemplate, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
                 taxGroupOptions);
     }
 
@@ -310,7 +313,7 @@ public class DepositProductData {
                 existingProduct.charges, existingProduct.chargeOptions, existingProduct.penaltyOptions,
                 existingProduct.feeToIncomeAccountMappings, existingProduct.penaltyToIncomeAccountMappings, interestRateCharts,
                 existingProduct.chartTemplate, existingProduct.minBalanceForInterestCalculation, existingProduct.withHoldTax,
-                existingProduct.taxGroup, existingProduct.taxGroupOptions);
+                existingProduct.autoRenewal, existingProduct.taxGroup, existingProduct.taxGroupOptions);
     }
 
     protected DepositProductData(final Long id, final String name, final String shortName, final String description,
@@ -330,7 +333,7 @@ public class DepositProductData {
             final Collection<ChargeToGLAccountMapper> feeToIncomeAccountMappings,
             final Collection<ChargeToGLAccountMapper> penaltyToIncomeAccountMappings,
             final Collection<InterestRateChartData> interestRateCharts, final InterestRateChartData chartTemplate,
-            final BigDecimal minBalanceForInterestCalculation, final boolean withHoldTax, final TaxGroupData taxGroup,
+            final BigDecimal minBalanceForInterestCalculation, final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup,
             final Collection<TaxGroupData> taxGroupOptions) {
 
         this.id = id;
@@ -379,6 +382,7 @@ public class DepositProductData {
         this.minBalanceForInterestCalculation = minBalanceForInterestCalculation;
         this.taxGroup = taxGroup;
         this.withHoldTax = withHoldTax;
+        this.autoRenewal = autoRenewal;
         this.taxGroupOptions = taxGroupOptions;
     }
 
@@ -452,5 +456,9 @@ public class DepositProductData {
 
     public EnumOptionData getInterestCompoundingPeriodType() {
         return interestCompoundingPeriodType;
+    }
+
+    public boolean isAutoRenewal() {
+        return autoRenewal;
     }
 }

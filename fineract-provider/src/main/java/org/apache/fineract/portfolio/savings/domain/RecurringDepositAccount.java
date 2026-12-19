@@ -33,15 +33,11 @@ import jakarta.persistence.OrderBy;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
+import java.time.temporal.WeekFields;
+import java.util.*;
+
 import org.apache.fineract.infrastructure.core.api.JsonCommand;
 import org.apache.fineract.infrastructure.core.data.ApiParameterError;
 import org.apache.fineract.infrastructure.core.data.DataValidatorBuilder;
@@ -105,7 +101,7 @@ public class RecurringDepositAccount extends SavingsAccount {
             final Integer lockinPeriodFrequency, final SavingsPeriodFrequencyType lockinPeriodFrequencyType,
             final boolean withdrawalFeeApplicableForTransfer, final Set<SavingsAccountCharge> savingsAccountCharges,
             final DepositAccountTermAndPreClosure accountTermAndPreClosure, final DepositAccountRecurringDetail recurringDetail,
-            final DepositAccountInterestRateChart chart, final boolean withHoldTax) {
+            final DepositAccountInterestRateChart chart, final boolean withHoldTax, final boolean autoRenewal) {
 
         final boolean allowOverdraft = false;
         final BigDecimal overdraftLimit = new BigDecimal(0);
@@ -115,7 +111,7 @@ public class RecurringDepositAccount extends SavingsAccount {
                 submittedOnDate, submittedBy, interestRate, interestCompoundingPeriodType, interestPostingPeriodType,
                 interestCalculationType, interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency,
                 lockinPeriodFrequencyType, withdrawalFeeApplicableForTransfer, savingsAccountCharges, accountTermAndPreClosure,
-                recurringDetail, chart, allowOverdraft, overdraftLimit, withHoldTax);
+                recurringDetail, chart, allowOverdraft, overdraftLimit, withHoldTax, autoRenewal, null, null, null);
     }
 
     public static RecurringDepositAccount createNewActivatedAccount(final Client client, final Group group, final SavingsProduct product,
@@ -127,7 +123,7 @@ public class RecurringDepositAccount extends SavingsAccount {
             final Integer lockinPeriodFrequency, final SavingsPeriodFrequencyType lockinPeriodFrequencyType,
             final boolean withdrawalFeeApplicableForTransfer, final Set<SavingsAccountCharge> savingsAccountCharges,
             final DepositAccountTermAndPreClosure accountTermAndPreClosure, final DepositAccountRecurringDetail recurringDetail,
-            final DepositAccountInterestRateChart chart, final boolean withHoldTax) {
+            final DepositAccountInterestRateChart chart, final boolean withHoldTax, final boolean autoRenewal) {
 
         final boolean allowOverdraft = false;
         final BigDecimal overdraftLimit = new BigDecimal(0);
@@ -137,7 +133,7 @@ public class RecurringDepositAccount extends SavingsAccount {
                 submittedOnDate, submittedBy, interestRate, interestCompoundingPeriodType, interestPostingPeriodType,
                 interestCalculationType, interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency,
                 lockinPeriodFrequencyType, withdrawalFeeApplicableForTransfer, savingsAccountCharges, accountTermAndPreClosure,
-                recurringDetail, chart, allowOverdraft, overdraftLimit, withHoldTax);
+                recurringDetail, chart, allowOverdraft, overdraftLimit, withHoldTax, autoRenewal, null, null, null);
     }
 
     private RecurringDepositAccount(final Client client, final Group group, final SavingsProduct product, final Staff fieldOfficer,
@@ -150,12 +146,14 @@ public class RecurringDepositAccount extends SavingsAccount {
             final boolean withdrawalFeeApplicableForTransfer, final Set<SavingsAccountCharge> savingsAccountCharges,
             final DepositAccountTermAndPreClosure accountTermAndPreClosure, final DepositAccountRecurringDetail recurringDetail,
             final DepositAccountInterestRateChart chart, final boolean allowOverdraft, final BigDecimal overdraftLimit,
-            final boolean withHoldTax) {
+            final boolean withHoldTax, final boolean autoRenewal, final BigDecimal renewalInterestRate,
+                                    final BigDecimal renewalMaturityAmount, final Date renewalMaturityDate) {
 
         super(client, group, product, fieldOfficer, accountNo, externalId, status, accountType, submittedOnDate, submittedBy,
                 nominalAnnualInterestRate, interestCompoundingPeriodType, interestPostingPeriodType, interestCalculationType,
                 interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
-                withdrawalFeeApplicableForTransfer, savingsAccountCharges, allowOverdraft, overdraftLimit, withHoldTax);
+                withdrawalFeeApplicableForTransfer, savingsAccountCharges, allowOverdraft, overdraftLimit, withHoldTax, autoRenewal,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
 
         this.accountTermAndPreClosure = accountTermAndPreClosure;
         this.recurringDetail = recurringDetail;
@@ -208,6 +206,7 @@ public class RecurringDepositAccount extends SavingsAccount {
     protected BigDecimal getEffectiveInterestRateAsFraction(final MathContext mc, final LocalDate interestPostingUpToDate,
             final boolean isPreMatureClosure) {
 
+        BigDecimal applicableInterestRate = this.nominalAnnualInterestRate;
         boolean applyPreMaturePenalty = false;
         BigDecimal penalInterest = BigDecimal.ZERO;
         LocalDate depositCloseDate = calculateMaturityDate();
@@ -229,16 +228,29 @@ public class RecurringDepositAccount extends SavingsAccount {
             depositCloseDate = DateUtils.getBusinessLocalDate();
         }
 
-        final BigDecimal depositAmount = accountTermAndPreClosure.depositAmount();
-        BigDecimal applicableInterestRate = this.chart.getApplicableInterestRate(depositAmount, depositStartDate(), depositCloseDate,
-                this.client);
+        if(this.isAutoRenewal() && this.isAccountMatured() && this.getAccountBalance().compareTo(BigDecimal.ZERO) > 0)
+        {
+            final BigDecimal depositAmount = accountTermAndPreClosure.maturityAmount();
+            LocalDate depositStartDate = accountTermAndPreClosure.getMaturityLocalDate();
+            applicableInterestRate = this.chart.getApplicableInterestRate(depositAmount, depositStartDate, depositCloseDate, this.client);
+
+        }else {
+            final BigDecimal depositAmount = accountTermAndPreClosure.depositAmount();
+            if (this.nominalAnnualInterestRate.compareTo(BigDecimal.ZERO) == 0 || isPreMatureClosure) {
+                applicableInterestRate = this.chart.getApplicableInterestRate(depositAmount, depositStartDate(), depositCloseDate, this.client);
+            }
+        }
 
         if (applyPreMaturePenalty) {
             applicableInterestRate = applicableInterestRate.subtract(penalInterest);
             applicableInterestRate = applicableInterestRate.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : applicableInterestRate;
         }
 
-        this.nominalAnnualInterestRate = applicableInterestRate;
+        if(this.isAutoRenewal() && this.isAccountMatured() && this.getAccountBalance().compareTo(BigDecimal.ZERO) > 0) {
+            this.setRenewalInterestRate(applicableInterestRate);
+        }else {
+            this.nominalAnnualInterestRate = applicableInterestRate;
+        }
 
         return applicableInterestRate.divide(BigDecimal.valueOf(100L), mc);
     }
@@ -305,18 +317,50 @@ public class RecurringDepositAccount extends SavingsAccount {
         switch (this.accountTermAndPreClosure.depositPeriodFrequencyType()) {
             case DAYS:
                 maturityDate = startDate.plusDays(depositPeriod);
-            break;
+                if(super.status == 800 && super.isAutoRenewal())
+                {
+                    int renewalperiod = LocalDate.now().getYear() - maturityDate.getYear();
+                    int temp1 = (renewalperiod * super.interestCalculationDaysInYearType) + LocalDate.now().getDayOfYear();
+
+                    int renewaldays = temp1 / depositPeriod;
+                    maturityDate = maturityDate.plusDays(depositPeriod * (renewaldays + 1));
+                    this.setRenewalMaturityDate(Date.from(maturityDate.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+
+                }
+                break;
             case WEEKS:
                 maturityDate = startDate.plusWeeks(depositPeriod);
-            break;
+                if(super.status == 800 && super.isAutoRenewal())
+                {
+                    int renewalperiod = LocalDate.now().getYear() - maturityDate.getYear();
+                    int renewalweeks = ((renewalperiod * 52) + LocalDate.now().get(WeekFields.of(Locale.getDefault()).weekOfWeekBasedYear())) / depositPeriod ;
+                    maturityDate = maturityDate.plusWeeks(depositPeriod * (renewalweeks + 1));
+                    this.setRenewalMaturityDate(Date.from(maturityDate.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                }
+                break;
             case MONTHS:
                 maturityDate = startDate.plusMonths(depositPeriod);
-            break;
+                if(super.status == 800 && super.isAutoRenewal())
+                {
+                    int renewalperiod = LocalDate.now().getYear() - maturityDate.getYear();
+                    int renewalmonths = ((renewalperiod * 12) + LocalDate.now().getMonthValue()) / depositPeriod ;
+
+                    maturityDate = maturityDate.plusMonths(depositPeriod * (renewalmonths + 1));
+                    this.setRenewalMaturityDate(Date.from(maturityDate.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                }
+                break;
             case YEARS:
                 maturityDate = startDate.plusYears(depositPeriod);
-            break;
+                if(super.status == 800 && super.isAutoRenewal())
+                {
+                    int renewalperiod = LocalDate.now().getYear() - maturityDate.getYear();
+
+                    maturityDate = maturityDate.plusYears(depositPeriod + (renewalperiod + 1));
+                    this.setRenewalMaturityDate(Date.from(maturityDate.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+                }
+                break;
             case INVALID:
-            break;
+                break;
         }
 
         return maturityDate;
@@ -637,7 +681,7 @@ public class RecurringDepositAccount extends SavingsAccount {
         if (interestPostingUpToDate == null) {
             interestPostingUpToDate = closeDate;
         }
-        this.setClosedOnDate(closeDate);
+//        this.setClosedOnDate(closeDate);
         final MathContext mc = MathContext.DECIMAL64;
         boolean isInterestTransfer = false;
         LocalDate postInterestOnDate = null;
@@ -1116,7 +1160,7 @@ public class RecurringDepositAccount extends SavingsAccount {
                 accountNumber, externalId, accountType, getClosedOnDate(), closedBy, interestRate, compoundingPeriodType, postingPeriodType,
                 interestCalculationType, daysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                 withdrawalFeeApplicableForTransfer, savingsAccountCharges, newAccountTermAndPreClosure, recurringDetail, newChart,
-                withHoldTax);
+                withHoldTax, autoRenewal);
 
         rdAccount.setDatesFrom(now);
         newAccountTermAndPreClosure.updateAccountReference(rdAccount);
@@ -1257,5 +1301,50 @@ public class RecurringDepositAccount extends SavingsAccount {
     @Override
     public DepositAccountType depositAccountType() {
         return DepositAccountType.fromInt(300);
+    }
+
+    public DepositAccountTermAndPreClosure getAccountTermAndPreClosure() {
+        return accountTermAndPreClosure;
+    }
+
+    public void setAccountTermAndPreClosure(DepositAccountTermAndPreClosure accountTermAndPreClosure) {
+        this.accountTermAndPreClosure = accountTermAndPreClosure;
+    }
+
+    //renewal maturity amount
+    @Override
+    public void renewalMaturityDateAndAmount(final MathContext mc, final List<SavingsAccountTransaction> transactions,
+                                             final boolean isPreMatureClosure, final boolean isSavingsInterestPostingAtCurrentPeriodEnd,
+                                             final Integer financialYearBeginningMonth, final SavingsProduct product) {
+        final LocalDate maturityDate = calculateMaturityDate();
+        final LocalDate interestCalculationUpto = maturityDate.minusDays(1);
+
+        // updating interest rate chart according to the renewal date
+        // DepositAccountInterestRateChart accountChart = null;
+        InterestRateChart productChart = null;
+        productChart = this.savingsProduct().applicableChart(accountTermAndPreClosure.getMaturityLocalDate().plusDays(1));
+        if (productChart != null) {
+            DepositAccountInterestRateChart.from(productChart);
+        }
+
+        // set end of day balance to maturity date for maturity interest
+        // calculation
+        this.resetAccountTransactionsEndOfDayBalances(transactions, maturityDate);
+
+        final List<PostingPeriod> postingPeriods = calculateInterestPayable(mc, interestCalculationUpto, transactions, isPreMatureClosure,
+                isSavingsInterestPostingAtCurrentPeriodEnd, financialYearBeginningMonth);
+
+        // reset end of day balance back to today's date
+        this.resetAccountTransactionsEndOfDayBalances(transactions, DateUtils.getLocalDateOfTenant());
+
+        Money totalInterestPayable = Money.zero(getCurrency());
+        for (PostingPeriod postingPeriod : postingPeriods) {
+            totalInterestPayable = totalInterestPayable.plus(postingPeriod.getInterestEarned());
+        }
+        final Money depositAmount = Money.of(getCurrency(), this.accountTermAndPreClosure.depositAmount());
+        final Money maturityAmount = depositAmount.plus(totalInterestPayable);
+
+        this.setRenewalMaturityDate(Date.from(maturityDate.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        this.setRenewalMaturityAmount(maturityAmount.getAmount());
     }
 }

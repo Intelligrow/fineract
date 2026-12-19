@@ -56,6 +56,21 @@ public enum DepositAccountType {
         };
     }
 
+    public boolean isSavingsDeposit() {
+        return this.value.equals(DepositAccountType.SAVINGS_DEPOSIT.getValue());
+    }
+
+    public boolean isFixedDeposit() {
+        return this.value.equals(DepositAccountType.FIXED_DEPOSIT.getValue());
+    }
+
+    public boolean isRecurringDeposit() {
+        return this.value.equals(DepositAccountType.RECURRING_DEPOSIT.getValue());
+    }
+
+    public boolean isCurrentDeposit() {
+        return this.value.equals(DepositAccountType.CURRENT_DEPOSIT.getValue());
+    }
     @Override
     public String toString() {
         return Strings.CS.replace(code, "_", SPACE);

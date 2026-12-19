@@ -37,10 +37,7 @@ import org.apache.fineract.portfolio.savings.data.DepositAccountTransactionDataV
 import org.apache.fineract.portfolio.savings.data.FixedDepositAccountData;
 import org.apache.fineract.portfolio.savings.data.RecurringDepositAccountData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountData;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountAssembler;
-import org.apache.fineract.portfolio.savings.domain.FixedDepositAccount;
-import org.apache.fineract.portfolio.savings.domain.RecurringDepositAccount;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
+import org.apache.fineract.portfolio.savings.domain.*;
 import org.springframework.transaction.annotation.Transactional;
 
 @RequiredArgsConstructor
@@ -52,6 +49,7 @@ public class DepositAccountPreMatureCalculationPlatformServiceImpl implements De
     private final SavingsAccountReadPlatformService savingsAccountReadPlatformService;
     private final ConfigurationDomainService configurationDomainService;
     private final PaymentTypeReadService paymentTypeReadPlatformService;
+    private final DepositAccountAutoRenewalHistoryRepository historyRepository;
 
     @Transactional
     @Override
@@ -82,7 +80,7 @@ public class DepositAccountPreMatureCalculationPlatformServiceImpl implements De
             final FixedDepositAccount fd = (FixedDepositAccount) account;
             accountData = FixedDepositAccountData.preClosureDetails(
                     account.getId(), fd.calculatePreMatureAmount(interestCalculatedToDate, isPreMatureClosure,
-                            isSavingsInterestPostingAtCurrentPeriodEnd, financialYearBeginningMonth),
+                            isSavingsInterestPostingAtCurrentPeriodEnd, financialYearBeginningMonth, historyRepository),
                     onAccountClosureOptions, paymentTypeOptions, savingsAccountDatas);
         } else if (depositAccountType == DepositAccountType.RECURRING_DEPOSIT) {
             final RecurringDepositAccount rd = (RecurringDepositAccount) account;

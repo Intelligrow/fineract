@@ -198,6 +198,10 @@ public final class SavingsEnumerations {
                 optionData = new SavingsAccountTransactionEnumData(SavingsAccountTransactionType.AMOUNT_RELEASE.getValue().longValue(),
                         SavingsAccountTransactionType.AMOUNT_RELEASE.getCode(), "Release Amount");
             break;
+            case RENEWAL_DEPOSIT:
+                optionData = new SavingsAccountTransactionEnumData(SavingsAccountTransactionType.RENEWAL_DEPOSIT.getValue().longValue(),
+                        SavingsAccountTransactionType.RENEWAL_DEPOSIT.getCode(), "Renewal Deposit");
+                break;
         }
         return optionData;
     }

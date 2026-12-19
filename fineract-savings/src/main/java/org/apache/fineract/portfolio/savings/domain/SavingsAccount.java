@@ -19,58 +19,18 @@
 package org.apache.fineract.portfolio.savings.domain;
 
 import static java.time.temporal.ChronoUnit.DAYS;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.SAVINGS_ACCOUNT_RESOURCE_NAME;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.allowOverdraftParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.dueAsOfDateParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.enforceMinRequiredBalanceParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.lienAllowedParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.localeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.lockinPeriodFrequencyParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.lockinPeriodFrequencyTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.maxAllowedLienLimitParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.minOverdraftForInterestCalculationParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.minRequiredBalanceParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.nominalAnnualInterestRateOverdraftParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.overdraftLimitParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.withHoldTaxParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.withdrawalFeeForTransfersParamName;
+import static org.apache.fineract.portfolio.savings.SavingsApiConstants.*;
+import static org.apache.fineract.portfolio.savings.SavingsApiConstants.autoRenewalParamName;
 
 import com.google.gson.JsonArray;
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.DiscriminatorColumn;
-import jakarta.persistence.DiscriminatorType;
-import jakarta.persistence.DiscriminatorValue;
-import jakarta.persistence.Embedded;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Inheritance;
-import jakarta.persistence.InheritanceType;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OrderBy;
-import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
-import jakarta.persistence.UniqueConstraint;
-import jakarta.persistence.Version;
+import jakarta.persistence.*;
+
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.infrastructure.configuration.domain.ConfigurationDomainService;
@@ -334,6 +294,22 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
     @Column(name = "withhold_tax", nullable = false)
     protected boolean withHoldTax;
 
+    @Column(name = "enable_autorenewal", nullable = false)
+    protected boolean autoRenewal;
+
+    @Column(name = "renewal_interest_rate", scale = 6, precision = 19, nullable = true)
+    protected BigDecimal renewalInterestRate;
+
+    @Column(name = "renewal_maturity_amount", scale = 6, precision = 19, nullable = true)
+    protected BigDecimal renewalMaturityAmount;
+
+    @Temporal(TemporalType.DATE)
+    @Column(name = "renewal_maturity_date", nullable = true)
+    protected Date renewalMaturityDate;
+
+    @Column(name = "old_fd_no", nullable = true)
+    protected String oldFDNo;
+
     @ManyToOne
     @JoinColumn(name = "tax_group_id")
     private TaxGroup taxGroup;
@@ -366,7 +342,7 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
             final boolean allowOverdraft, final BigDecimal overdraftLimit, final boolean enforceMinRequiredBalance,
             final BigDecimal minRequiredBalance, final BigDecimal maxAllowedLienLimit, final boolean lienAllowed,
             final BigDecimal nominalAnnualInterestRateOverdraft, final BigDecimal minOverdraftForInterestCalculation,
-            final boolean withHoldTax) {
+            final boolean withHoldTax, final boolean autoRenewal) {
 
         final SavingsAccountStatusType status = SavingsAccountStatusType.SUBMITTED_AND_PENDING_APPROVAL;
         return new SavingsAccount(client, group, product, fieldOfficer, accountNo, externalId, status, accountType, submittedOnDate,
@@ -374,7 +350,7 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
                 interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                 withdrawalFeeApplicableForTransfer, savingsAccountCharges, allowOverdraft, overdraftLimit, enforceMinRequiredBalance,
                 minRequiredBalance, maxAllowedLienLimit, lienAllowed, nominalAnnualInterestRateOverdraft,
-                minOverdraftForInterestCalculation, withHoldTax);
+                minOverdraftForInterestCalculation, withHoldTax, autoRenewal, null, null, null);
     }
 
     protected SavingsAccount(final Client client, final Group group, final SavingsProduct product, final Staff fieldOfficer,
@@ -385,12 +361,13 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
             final SavingsInterestCalculationDaysInYearType interestCalculationDaysInYearType, final BigDecimal minRequiredOpeningBalance,
             final Integer lockinPeriodFrequency, final SavingsPeriodFrequencyType lockinPeriodFrequencyType,
             final boolean withdrawalFeeApplicableForTransfer, final Set<SavingsAccountCharge> savingsAccountCharges,
-            final boolean allowOverdraft, final BigDecimal overdraftLimit, boolean withHoldTax) {
+            final boolean allowOverdraft, final BigDecimal overdraftLimit, boolean withHoldTax, boolean autoRenewal,
+            final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final Date renewalMaturityDate) {
         this(client, group, product, fieldOfficer, accountNo, externalId, status, accountType, submittedOnDate, submittedBy,
                 nominalAnnualInterestRate, interestCompoundingPeriodType, interestPostingPeriodType, interestCalculationType,
                 interestCalculationDaysInYearType, minRequiredOpeningBalance, lockinPeriodFrequency, lockinPeriodFrequencyType,
                 withdrawalFeeApplicableForTransfer, savingsAccountCharges, allowOverdraft, overdraftLimit, false, null, null, false, null,
-                null, withHoldTax);
+                null, withHoldTax, autoRenewal, renewalInterestRate, renewalMaturityAmount, renewalMaturityDate );
     }
 
     protected SavingsAccount(final Client client, final Group group, final SavingsProduct product, final Staff savingsOfficer,
@@ -403,7 +380,8 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
             final boolean withdrawalFeeApplicableForTransfer, final Set<SavingsAccountCharge> savingsAccountCharges,
             final boolean allowOverdraft, final BigDecimal overdraftLimit, final boolean enforceMinRequiredBalance,
             final BigDecimal minRequiredBalance, final BigDecimal maxAllowedLienLimit, final boolean lienAllowed,
-            final BigDecimal nominalAnnualInterestRateOverdraft, final BigDecimal minOverdraftForInterestCalculation, boolean withHoldTax) {
+            final BigDecimal nominalAnnualInterestRateOverdraft, final BigDecimal minOverdraftForInterestCalculation, boolean withHoldTax,
+            boolean autoRenewal, final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final Date renewalMaturityDate) {
         this.client = client;
         this.group = group;
         this.product = product;
@@ -451,6 +429,10 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         this.minBalanceForInterestCalculation = product.minBalanceForInterestCalculation();
         // this.savingsOfficerHistory = null;
         this.withHoldTax = withHoldTax;
+        this.autoRenewal = autoRenewal;
+        this.renewalInterestRate = renewalInterestRate;
+        this.renewalMaturityAmount = renewalMaturityAmount;
+        this.renewalMaturityDate = renewalMaturityDate;
         this.taxGroup = product.getTaxGroup();
     }
 
@@ -830,7 +812,7 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
                 .sorted(new SavingsAccountTransactionComparator()).collect(Collectors.toList());
     }
 
-    protected List<SavingsAccountTransaction> retreiveOrderedNonInterestPostingTransactions() {
+    public List<SavingsAccountTransaction> retreiveOrderedNonInterestPostingTransactions() {
         final List<SavingsAccountTransaction> listOfTransactionsSorted = retrieveListOfTransactions();
 
         final List<SavingsAccountTransaction> orderedNonInterestPostingTransactions = new ArrayList<>();
@@ -1739,6 +1721,11 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
                 baseDataValidator.reset().parameter(withHoldTaxParamName).failWithCode("not.supported.for.this.account");
             }
         }
+        if (command.isChangeInBooleanParameterNamed(autoRenewalParamName, this.autoRenewal)) {
+            final boolean newValue = command.booleanPrimitiveValueOfParameterNamed(autoRenewalParamName);
+            actualChanges.put(autoRenewalParamName, newValue);
+            this.autoRenewal = newValue;
+        }
         validateLockinDetails(baseDataValidator);
         esnureOverdraftLimitsSetForOverdraftAccounts();
     }
@@ -2006,7 +1993,7 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         } else if (DateUtils.isDateInTheFuture(assignmentDate)) {
             final String errorMessage = "The Savings Officer assignment date (" + assignmentDate + ") cannot be in the future.";
             throw new SavingsOfficerAssignmentDateException("cannot.be.a.future.date", errorMessage, assignmentDate);
-        } else if (latestHistoryRecord != null && this.savingsOfficer.getId().equals(newSavingsOfficer.getId())) {
+        } else if (latestHistoryRecord != null && this.savingsOfficer != null &&  this.savingsOfficer.getId().equals(newSavingsOfficer.getId())) {
             latestHistoryRecord.setStartDate(assignmentDate);
         } else if (latestHistoryRecord != null && latestHistoryRecord.matchesStartDateOf(assignmentDate)) {
             latestHistoryRecord.setSavingsOfficer(newSavingsOfficer);
@@ -3325,6 +3312,51 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         this.withHoldTax = withHoldTax;
     }
 
+    public LocalDate getActivatedOnDate() {
+        return activatedOnDate;
+    }
+
+    public void setActivatedOnDate(LocalDate activatedOnDate) {
+        this.activatedOnDate = activatedOnDate;
+    }
+
+    public boolean isAutoRenewal() {
+        return autoRenewal;
+    }
+    public void setAutoRenewal(boolean autoRenewal) {
+        this.autoRenewal = autoRenewal;
+    }
+
+    public BigDecimal getRenewalInterestRate() {
+        return renewalInterestRate;
+    }
+
+    public void setRenewalInterestRate(BigDecimal renewalInterestRate) {
+        this.renewalInterestRate = renewalInterestRate;
+    }
+
+    public BigDecimal getRenewalMaturityAmount() {
+        return renewalMaturityAmount;
+    }
+
+    public void setRenewalMaturityAmount(BigDecimal renewalMaturityAmount) {
+        this.renewalMaturityAmount = renewalMaturityAmount;
+    }
+
+    public Date getRenewalMaturityDate() {
+        return renewalMaturityDate;
+    }
+
+    public void setRenewalMaturityDate(Date renewalMaturityDate) {
+        this.renewalMaturityDate = renewalMaturityDate;
+    }
+
+    public void renewalMaturityDateAndAmount(final MathContext mc, final
+                                             List<SavingsAccountTransaction> transactions, final boolean
+                                                     isPreMatureClosure, final boolean isSavingsInterestPostingAtCurrentPeriodEnd,
+                                             final Integer financialYearBeginningMonth, SavingsProduct product) {
+
+    }
     protected boolean applyWithholdTaxForDepositAccounts(final LocalDate interestPostingUpToDate, boolean recalucateDailyBalance,
             final boolean backdatedTxnsAllowedTill) {
         final List<SavingsAccountTransaction> withholdTransactions = findWithHoldTransactions();
@@ -3586,6 +3618,18 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         return this.sub_status;
     }
 
+    public void setSubStatus( Integer subStatus) {
+        this.sub_status = subStatus;
+    }
+
+    public String getOldFDNo() {
+        return oldFDNo;
+    }
+
+    public void setOldFDNo(String oldFDNo) {
+        this.oldFDNo = oldFDNo;
+    }
+
     public void validateForAccountBlock() {
         final SavingsAccountSubStatusEnum currentSubStatus = SavingsAccountSubStatusEnum.fromInt(this.getSubStatus());
         if (SavingsAccountSubStatusEnum.BLOCK.hasStateOf(currentSubStatus)) {
@@ -3769,6 +3813,24 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
 
     @Override
     public DepositAccountType depositAccountType() {
-        return DepositAccountType.fromInt(100);
+        return DepositAccountType.fromInt(depositType);
+    }
+
+    public void setNominalAnnualInterestRate(BigDecimal nominalAnnualInterestRate) {
+        this.nominalAnnualInterestRate = nominalAnnualInterestRate;
+    }
+
+    public List<SavingsAccountTransaction> retreiveOrderedInterestPostingTransactions() {
+        final List<SavingsAccountTransaction> listOfTransactionsSorted = retrieveListOfTransactions();
+
+        final List<SavingsAccountTransaction> orderedInterestPostingTransactions = new ArrayList<>();
+
+        for (final SavingsAccountTransaction transaction : listOfTransactionsSorted) {
+            if ((transaction.isInterestPostingAndNotReversed() || transaction.isOverdraftInterestAndNotReversed())) {
+                orderedInterestPostingTransactions.add(transaction);
+            }
+        }
+        orderedInterestPostingTransactions.sort(new SavingsAccountTransactionComparator());
+        return orderedInterestPostingTransactions;
     }
 }

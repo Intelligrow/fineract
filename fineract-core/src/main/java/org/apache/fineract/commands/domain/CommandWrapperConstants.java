@@ -87,6 +87,7 @@ public final class CommandWrapperConstants {
     public static final String ACTION_DEFINEOPENINGBALANCE = "DEFINEOPENINGBALANCE";
     public static final String ACTION_DEPOSIT = "DEPOSIT";
     public static final String ACTION_WITHDRAWAL = "WITHDRAWAL";
+    public static final String ACTION_RENEW = "RENEW";
     public static final String ACTION_UNDOTRANSACTION = "UNDOTRANSACTION";
     public static final String ACTION_REVERSETRANSACTION = "REVERSETRANSACTION";
     public static final String ACTION_ADJUSTTRANSACTION = "ADJUSTTRANSACTION";

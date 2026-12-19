@@ -32,14 +32,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
+
 import org.apache.fineract.infrastructure.core.domain.AbstractAuditableWithUTCDateTimeCustom;
 import org.apache.fineract.infrastructure.core.domain.ExternalId;
 import org.apache.fineract.infrastructure.core.domain.LocalDateInterval;
@@ -54,6 +48,7 @@ import org.apache.fineract.portfolio.savings.domain.interest.EndOfDayBalance;
 import org.apache.fineract.portfolio.savings.domain.interest.SavingsAccountTransactionDetailsForPostingPeriod;
 import org.apache.fineract.portfolio.savings.service.SavingsEnumerations;
 import org.apache.fineract.portfolio.tax.domain.TaxComponent;
+import org.apache.fineract.useradministration.domain.AppUser;
 import org.springframework.util.CollectionUtils;
 
 /**
@@ -327,6 +322,15 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
                 accountTransaction, lienTransaction, refNo);
     }
 
+    public static SavingsAccountTransaction renewalDeposit(final SavingsAccount savingsAccount, final Office office,
+                                                           final PaymentDetail paymentDetail, final LocalDate date, final Money amount, Date createdDate, final AppUser appUser) {
+        final boolean isReversed = false;
+        final boolean isManualTransaction = false;
+        return new SavingsAccountTransaction(savingsAccount, office, paymentDetail, SavingsAccountTransactionType.RENEWAL_DEPOSIT.getValue(),
+                date, amount, isReversed, isManualTransaction, false, null
+        );
+    }
+
     public static SavingsAccountTransaction copyTransaction(SavingsAccountTransaction accountTransaction) {
         return new SavingsAccountTransaction(accountTransaction.savingsAccount, accountTransaction.office, accountTransaction.paymentDetail,
                 accountTransaction.typeOf, accountTransaction.getTransactionDate(), accountTransaction.amount, accountTransaction.reversed,
@@ -393,6 +397,14 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
 
     public void reverse() {
         this.reversed = true;
+    }
+
+    public void setReversed(boolean reversed) {
+        this.reversed = reversed;
+    }
+
+    public boolean isRenewalDeposit() {
+        return SavingsAccountTransactionType.fromInt(this.typeOf).isRenewalDeposit();
     }
 
     public BigDecimal getAmount() {
@@ -713,7 +725,7 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
     public EndOfDayBalance toEndOfDayBalance(final Money openingBalance) {
         final MonetaryCurrency currency = openingBalance.getCurrency();
         Money endOfDayBalance = openingBalance.copy();
-        if (isDeposit() || isDividendPayoutAndNotReversed()) {
+        if (isDeposit() || isDividendPayoutAndNotReversed() || isRenewalDeposit()) {
             endOfDayBalance = openingBalance.plus(getAmount(currency));
         } else if (isWithdrawal() || isChargeTransactionAndNotReversed()) {
 
@@ -741,7 +753,7 @@ public final class SavingsAccountTransaction extends AbstractAuditableWithUTCDat
             final LocalDateInterval spanOfBalance = LocalDateInterval.create(balanceStartDate, balanceEndDate);
             numberOfDaysOfBalance = spanOfBalance.daysInPeriodInclusiveOfEndDate();
         } else {
-            if (isDeposit() || isDividendPayoutAndNotReversed()) {
+            if (isDeposit() || isDividendPayoutAndNotReversed() || isRenewalDeposit()) {
                 // endOfDayBalance = openingBalance.plus(getAmount(currency));
                 // if (endOfDayBalance.isLessThanZero()) {
                 endOfDayBalance = endOfDayBalance.plus(getAmount(currency));

@@ -209,6 +209,10 @@ public final class DepositsApiConstants {
 
     public static final String linkedAccountParamName = "linkAccountId";
     public static final String transferInterestToSavingsParamName = "transferInterestToSavings";
+    public static final String subStatusParamName = "subStatus";
+    public static final String historyParamName = "history";
+    public static final String oldFDNoParamName = "oldFDNo";
+
 
     // template
     public static final String chartTemplate = "chartTemplate";
@@ -229,7 +233,7 @@ public final class DepositsApiConstants {
             SavingProductAccountingParams.PENALTY_INCOME_ACCOUNT_MAPPING.getValue(),
             SavingProductAccountingParams.INTEREST_PAYABLE.getValue(), SavingProductAccountingParams.PENALTIES_RECEIVABLE.getValue(),
             SavingProductAccountingParams.FEES_RECEIVABLE.getValue(), chartsParamName, SavingsApiConstants.withHoldTaxParamName,
-            SavingsApiConstants.taxGroupIdParamName));
+            SavingsApiConstants.autoRenewalParamName, SavingsApiConstants.taxGroupIdParamName));
 
     private static final Set<String> PRECLOSURE_REQUEST_DATA_PARAMETERS = new HashSet<>(
             Arrays.asList(preClosurePenalApplicableParamName, preClosurePenalInterestParamName, preClosurePenalInterestOnTypeIdParamName));
@@ -311,7 +315,7 @@ public final class DepositsApiConstants {
                     interestCalculationTypeParamName, interestCalculationDaysInYearTypeParamName, lockinPeriodFrequencyParamName,
                     lockinPeriodFrequencyTypeParamName, chargesParamName, chartsParamName, depositAmountParamName, depositPeriodParamName,
                     depositPeriodFrequencyIdParamName, savingsAccounts, expectedFirstDepositOnDateParamName,
-                    SavingsApiConstants.withHoldTaxParamName, maturityInstructionIdParamName, transferToSavingsIdParamName));
+                    SavingsApiConstants.withHoldTaxParamName, SavingsApiConstants.autoRenewalParamName, maturityInstructionIdParamName, transferToSavingsIdParamName, oldFDNoParamName));
 
     public static final Set<String> FIXED_DEPOSIT_ACCOUNT_REQUEST_DATA_PARAMETERS = fixedDepositAccountRequestData();
     public static final Set<String> FIXED_DEPOSIT_ACCOUNT_RESPONSE_DATA_PARAMETERS = fixedDepositAccountResponseData();
@@ -348,6 +352,8 @@ public final class DepositsApiConstants {
         fixedDepositResponseData.addAll(DEPOSIT_TERM_RESPONSE_DATA_PARAMETERS);
         fixedDepositResponseData.add(linkedAccountParamName);
         fixedDepositResponseData.add(transferInterestToSavingsParamName);
+        fixedDepositResponseData.add(subStatusParamName);
+        fixedDepositResponseData.add(historyParamName);
         return fixedDepositResponseData;
     }
 
