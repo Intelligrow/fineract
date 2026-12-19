@@ -163,13 +163,16 @@ public class ChargeWritePlatformServiceJpaRepositoryImpl implements ChargeWriteP
             }
 
             // Has account Id been changed ?
-            if (changes.containsKey(ChargesApiConstants.glAccountIdParamName)) {
-                final Long newValue = command.longValueOfParameterNamed(ChargesApiConstants.glAccountIdParamName);
+            final String glAccountParam = ChargesApiConstants.glAccountIdParamName;
+            if (command.isChangeInLongParameterNamed(glAccountParam, chargeForUpdate.getIncomeAccountId())
+                    || command.hasParameter(glAccountParam)) {
+                final Long newValue = command.longValueOfParameterNamed(glAccountParam);
                 GLAccount newIncomeAccount = null;
                 if (newValue != null) {
                     newIncomeAccount = this.glAccountRepository.findOneWithNotFoundDetection(newValue);
                 }
                 chargeForUpdate.setAccount(newIncomeAccount);
+                changes.put(glAccountParam, newValue);
             }
 
             final String paymentTypeIdParamName = "paymentTypeId";
@@ -197,7 +200,8 @@ public class ChargeWritePlatformServiceJpaRepositoryImpl implements ChargeWriteP
             }
 
             if (!changes.isEmpty()) {
-                this.chargeRepository.save(chargeForUpdate);
+                this.chargeRepository.saveAndFlush(chargeForUpdate);
+                this.chargeRepository.flush();
             }
 
             return new CommandProcessingResultBuilder() //
