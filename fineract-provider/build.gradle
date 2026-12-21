@@ -311,9 +311,16 @@ bootJar {
     dependsOn resolve, generateGitProperties
 }
 
+tasks.register('buildPgDumpBaseImage', Exec) {
+    description = 'Builds the Java + PostgreSQL client base image used by Jib.'
+    group = 'build'
+    workingDir = file("${projectDir}/docker")
+    commandLine 'docker', 'build', '-f', 'Dockerfile', '-t', 'fineract-base-pgdump:21', '.'
+}
+
 jib {
     from {
-        image = 'azul/zulu-openjdk-alpine:21'
+        image = "docker://fineract-base-pgdump:21"
         platforms {
             platform {
                 architecture = System.getProperty("os.arch").equals("aarch64")?"arm64":"amd64"
@@ -384,8 +391,8 @@ cucumber {
     ]
 }
 
-tasks.jib.dependsOn(bootJar, resolve, generateGitProperties)
-tasks.jibDockerBuild.dependsOn(bootJar, resolve, generateGitProperties)
+tasks.jib.dependsOn(bootJar, resolve, generateGitProperties,buildPgDumpBaseImage)
+tasks.jibDockerBuild.dependsOn(bootJar, resolve, generateGitProperties,buildPgDumpBaseImage)
 
 // Configuration for git properties gradle plugin
 // https://github.com/n0mer/gradle-git-properties

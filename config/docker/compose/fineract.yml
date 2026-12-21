@@ -25,7 +25,8 @@ services:
     volumes:
       - ${PWD}/config/docker/logback/logback-override.xml:/app/logback-override.xml
       - ${PWD}/config/docker/aws/etc/credentials:/etc/aws/credentials:ro
-      - ${PWD}/build/fineract/logs:/var/logs/fineract:rw
+      - ${PWD}/build/fineract/logs:/var/log/fineract:rw
+      - ${PWD}/build/fineract/data-dumps:/data-dumps:rw
     tmpfs:
       - /tmp:rw,nosuid,size=256m
     healthcheck:

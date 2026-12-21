@@ -12,10 +12,12 @@
 package org.apache.fineract.portfolio.datadump.service;
 
 import java.io.File;
+import java.util.List;
+import org.apache.fineract.portfolio.datadump.data.DataDumpFileData;
 
 public interface DataDumpReadPlatformService {
 
-    String createDump();
-
     File getDumpFile(String fileName);
+
+    List<DataDumpFileData> getDumpFiles();
 }
