@@ -23,6 +23,7 @@ import static org.apache.fineract.portfolio.account.AccountDetailConstants.fromC
 import static org.apache.fineract.portfolio.account.AccountDetailConstants.toAccountTypeParamName;
 import static org.apache.fineract.portfolio.account.api.StandingInstructionApiConstants.statusParamName;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,8 @@ import org.apache.fineract.portfolio.account.domain.StandingInstructionAssembler
 import org.apache.fineract.portfolio.account.domain.StandingInstructionRepository;
 import org.apache.fineract.portfolio.account.domain.StandingInstructionStatus;
 import org.apache.fineract.portfolio.account.exception.StandingInstructionNotFoundException;
+import org.apache.fineract.portfolio.loanaccount.domain.Loan;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.NonTransientDataAccessException;
 import org.springframework.orm.jpa.JpaSystemException;
@@ -55,6 +58,7 @@ public class StandingInstructionWritePlatformServiceImpl implements StandingInst
     private final StandingInstructionAssembler standingInstructionAssembler;
     private final AccountTransferDetailRepository accountTransferDetailRepository;
     private final StandingInstructionRepository standingInstructionRepository;
+    private final LoanRepository loanRepository;
 
     @Transactional
     @Override
@@ -149,5 +153,18 @@ public class StandingInstructionWritePlatformServiceImpl implements StandingInst
                 .withEntityId(id) //
                 .with(actualChanges) //
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteStandingInstructionsByLoanId(final Long loanId) {
+        Loan loan = this.loanRepository.findById(loanId).orElseThrow();
+
+        Collection<AccountTransferStandingInstruction> instructions = this.standingInstructionRepository.findByLoanAccountAndStatus(
+                        loan, StandingInstructionStatus.ACTIVE.getValue());
+
+        for (AccountTransferStandingInstruction instruction : instructions) {
+            delete(instruction.getId());
+        }
     }
 }
