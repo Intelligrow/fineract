@@ -2278,6 +2278,9 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         validateAttemptToUndoTransferRelatedTransactions(transactionToUndo);
         validateActivityNotBeforeClientOrGroupTransferDate(SavingsEvent.SAVINGS_UNDO_TRANSACTION, transactionToUndo.getTransactionDate());
         transactionToUndo.reverse();
+        if (transactionToUndo.isAmountOnHold()) {
+            releaseOnHoldAmount(transactionToUndo.getAmount(this.getCurrency()).getAmount());
+        }
         if (transactionToUndo.isChargeTransaction() || transactionToUndo.isWaiveCharge()) {
             // undo charge
             final Set<SavingsAccountChargePaidBy> chargesPaidBy = transactionToUndo.getSavingsAccountChargesPaid();
