@@ -41,6 +41,7 @@ import org.apache.fineract.portfolio.loanaccount.data.OutstandingAmountsDTO;
 import org.apache.fineract.portfolio.loanaccount.domain.Loan;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanCharge;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanRepaymentScheduleInstallment;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanTrancheDisbursementCharge;
 import org.apache.fineract.portfolio.loanaccount.domain.transactionprocessor.LoanRepaymentScheduleTransactionProcessor;
 import org.apache.fineract.portfolio.loanaccount.domain.transactionprocessor.impl.AdvancedPaymentScheduleTransactionProcessor;
 import org.apache.fineract.portfolio.loanaccount.loanschedule.data.LoanScheduleDTO;
@@ -119,7 +120,7 @@ public class ProgressiveLoanScheduleGenerator implements LoanScheduleGenerator {
             // in same repayment period the logic firstly applies interest rate changes and just after the disbursements
             applyInterestRateChangesOnPeriod(loanApplicationTerms, repaymentPeriod, interestScheduleModel);
             processDisbursements(loanApplicationTerms, disbursementDataList, scheduleParams, interestScheduleModel, periods,
-                    chargesDueAtTimeOfDisbursement, false, mc);
+                    chargesDueAtTimeOfDisbursement, loanCharges, false, mc);
             repaymentPeriod.setPeriodNumber(scheduleParams.getInstalmentNumber());
 
             emiCalculator.findRepaymentPeriod(interestScheduleModel, repaymentPeriod.getFromDate(), repaymentPeriod.getDueDate())
@@ -146,7 +147,7 @@ public class ProgressiveLoanScheduleGenerator implements LoanScheduleGenerator {
 
         if (loanApplicationTerms.isMultiDisburseLoan()) {
             processDisbursements(loanApplicationTerms, disbursementDataList, scheduleParams, interestScheduleModel, periods,
-                    chargesDueAtTimeOfDisbursement, true, mc);
+                    chargesDueAtTimeOfDisbursement, loanCharges, true, mc);
         }
 
         // determine fees and penalties for charges which depends on total
@@ -293,7 +294,7 @@ public class ProgressiveLoanScheduleGenerator implements LoanScheduleGenerator {
 
     private void processDisbursements(final LoanApplicationTerms loanApplicationTerms, final List<DisbursementData> disbursementDataList,
             final LoanScheduleParams scheduleParams, final ProgressiveLoanInterestScheduleModel interestScheduleModel,
-            final List<LoanScheduleModelPeriod> periods, final BigDecimal chargesDueAtTimeOfDisbursement,
+            final List<LoanScheduleModelPeriod> periods, final BigDecimal chargesDueAtTimeOfDisbursement, final Set<LoanCharge> loanCharges,
             final boolean includeDisbursementsAfterMaturityDate, final MathContext mc) {
 
         for (DisbursementData disbursementData : disbursementDataList) {
@@ -313,8 +314,11 @@ public class ProgressiveLoanScheduleGenerator implements LoanScheduleGenerator {
             Money outstandingBalance = emiCalculator.getOutstandingLoanBalanceOfPeriod(interestScheduleModel, disbursementDate);
 
             final Money disbursedAmount = Money.of(loanApplicationTerms.getCurrency(), disbursementData.getPrincipal(), mc);
+            final BigDecimal chargesForCurrentDisbursement = loanApplicationTerms.isMultiDisburseLoan()
+                    ? deriveChargesDueForDisbursement(loanCharges, disbursementDate)
+                    : chargesDueAtTimeOfDisbursement;
             final LoanScheduleModelDisbursementPeriod disbursementPeriod = LoanScheduleModelDisbursementPeriod
-                    .disbursement(disbursementData.disbursementDate(), disbursedAmount, chargesDueAtTimeOfDisbursement);
+                    .disbursement(disbursementDate, disbursedAmount, chargesForCurrentDisbursement);
             periods.add(disbursementPeriod);
 
             // validation check for amount not exceeds specified max
@@ -501,5 +505,26 @@ public class ProgressiveLoanScheduleGenerator implements LoanScheduleGenerator {
             loanCharges.removeAll(interestCharges);
         }
         return interestCharges;
+    }
+
+    private BigDecimal deriveChargesDueForDisbursement(final Set<LoanCharge> loanCharges, final LocalDate disbursementDate) {
+        BigDecimal charges = BigDecimal.ZERO;
+        if (loanCharges == null) {
+            return charges;
+        }
+        for (final LoanCharge loanCharge : loanCharges) {
+            if (!loanCharge.isDueAtDisbursement()) {
+                continue;
+            }
+            final LoanTrancheDisbursementCharge trancheCharge = loanCharge.getTrancheDisbursementCharge();
+            if (trancheCharge == null) {
+                continue;
+            }
+            final LocalDate chargeDisbursementDate = trancheCharge.getloanDisbursementDetails().expectedDisbursementDateAsLocalDate();
+            if (disbursementDate.equals(chargeDisbursementDate)) {
+                charges = charges.add(loanCharge.amount());
+            }
+        }
+        return charges;
     }
 }
