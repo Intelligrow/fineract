@@ -684,7 +684,17 @@ public abstract class AbstractLoanRepaymentScheduleTransactionProcessor implemen
         final Set<LoanCharge> chargesThatCannotBeFullyPaidByOneInstallment = new HashSet<>();
 
         while (amountRemaining.isGreaterThanZero()) {
-            final LoanCharge unpaidCharge = findEarliestUnpaidChargeFromUnOrderedSet(charges, chargeAmount.getCurrency());
+           LoanCharge unpaidCharge;
+
+            if (loanTransaction.getTypeOf().isChargeAdjustment()) {
+                unpaidCharge = loanTransaction.getLoanTransactionRelations().stream()
+                        .filter(relation -> relation.getRelationType() == LoanTransactionRelationTypeEnum.CHARGE_ADJUSTMENT)
+                        .findFirst()
+                        .map(LoanTransactionRelation::getToCharge)
+                        .orElse(null);
+            } else {
+                unpaidCharge = findEarliestUnpaidChargeFromUnOrderedSet(charges, chargeAmount.getCurrency());
+            }
             Money feeAmount = chargeAmount.zero();
             if (loanTransaction.isChargePayment()) {
                 feeAmount = chargeAmount;
