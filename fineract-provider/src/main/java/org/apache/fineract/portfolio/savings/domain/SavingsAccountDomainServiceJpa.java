@@ -237,7 +237,7 @@ public class SavingsAccountDomainServiceJpa implements SavingsAccountDomainServi
     @Override
     public SavingsAccountTransaction handleDividendPayout(final SavingsAccount account, final LocalDate transactionDate,
             final BigDecimal transactionAmount, final boolean backdatedTxnsAllowedTill) {
-        final DateTimeFormatter fmt = null;
+        final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMMM yyyy");
         final PaymentDetail paymentDetail = null;
         final boolean isAccountTransfer = false;
         final boolean isRegularTransaction = true;
