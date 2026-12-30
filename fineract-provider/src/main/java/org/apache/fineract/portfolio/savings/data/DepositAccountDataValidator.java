@@ -46,27 +46,7 @@ import static org.apache.fineract.portfolio.savings.DepositsApiConstants.recurri
 import static org.apache.fineract.portfolio.savings.DepositsApiConstants.tenureInMonthsParamName;
 import static org.apache.fineract.portfolio.savings.DepositsApiConstants.transferInterestToSavingsParamName;
 import static org.apache.fineract.portfolio.savings.DepositsApiConstants.transferToSavingsIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.accountNoParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.amountParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.chargeIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.chargesParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.clientIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.externalIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.feeIntervalParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.feeOnMonthDayParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.fieldOfficerIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.groupIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.interestCalculationDaysInYearTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.interestCalculationTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.interestCompoundingPeriodTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.interestPostingPeriodTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.lockinPeriodFrequencyParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.lockinPeriodFrequencyTypeParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.minRequiredOpeningBalanceParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.nominalAnnualInterestRateParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.productIdParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.submittedOnDateParamName;
-import static org.apache.fineract.portfolio.savings.SavingsApiConstants.withHoldTaxParamName;
+import static org.apache.fineract.portfolio.savings.SavingsApiConstants.*;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -86,6 +66,7 @@ import org.apache.fineract.infrastructure.core.data.DataValidatorBuilder;
 import org.apache.fineract.infrastructure.core.exception.InvalidJsonException;
 import org.apache.fineract.infrastructure.core.exception.PlatformApiDataValidationException;
 import org.apache.fineract.infrastructure.core.serialization.FromJsonHelper;
+import org.apache.fineract.infrastructure.core.service.MathUtil;
 import org.apache.fineract.portfolio.savings.DepositAccountOnClosureType;
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.DepositsApiConstants;
@@ -95,7 +76,8 @@ import org.apache.fineract.portfolio.savings.SavingsInterestCalculationDaysInYea
 import org.apache.fineract.portfolio.savings.SavingsInterestCalculationType;
 import org.apache.fineract.portfolio.savings.SavingsPeriodFrequencyType;
 import org.apache.fineract.portfolio.savings.SavingsPostingInterestPeriodType;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
+import org.apache.fineract.portfolio.savings.domain.*;
+import org.apache.fineract.portfolio.savings.exception.FixedDepositProductNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -104,11 +86,16 @@ public class DepositAccountDataValidator {
 
     private final FromJsonHelper fromApiJsonHelper;
     private final DepositProductDataValidator productDataValidator;
+    private final FixedDepositProductRepository fixedDepositProductRepository;
+    private final RecurringDepositProductRepository recurringDepositProductRepository;
 
     @Autowired
-    public DepositAccountDataValidator(final FromJsonHelper fromApiJsonHelper, final DepositProductDataValidator productDataValidator) {
+    public DepositAccountDataValidator(final FromJsonHelper fromApiJsonHelper, final DepositProductDataValidator productDataValidator,
+                                       final FixedDepositProductRepository fixedDepositProductRepository, final RecurringDepositProductRepository recurringDepositProductRepository) {
         this.fromApiJsonHelper = fromApiJsonHelper;
         this.productDataValidator = productDataValidator;
+        this.fixedDepositProductRepository = fixedDepositProductRepository;
+        this.recurringDepositProductRepository = recurringDepositProductRepository;
     }
 
     public void validateFixedDepositForSubmit(final String json) {
@@ -125,11 +112,17 @@ public class DepositAccountDataValidator {
                 .resource(DepositsApiConstants.FIXED_DEPOSIT_ACCOUNT_RESOURCE_NAME);
         final JsonElement element = this.fromApiJsonHelper.parse(json);
 
+        final Long productId = this.fromApiJsonHelper.extractLongNamed("productId", element);
+        final FixedDepositProduct depositProduct = this.fixedDepositProductRepository.findById(productId)
+                .orElseThrow(() -> new FixedDepositProductNotFoundException(productId));
+
         validateDepositDetailsForSubmit(element, baseDataValidator);
+        validateMinMaxDepositAmount(element, depositProduct, baseDataValidator, DepositAccountType.FIXED_DEPOSIT);
         validatePreClosureDetailForSubmit(element, baseDataValidator);
         validateDepositTermDeatilForSubmit(element, baseDataValidator, DepositAccountType.FIXED_DEPOSIT);
         validateSavingsCharges(element, baseDataValidator);
         validateWithHoldTax(element, baseDataValidator);
+        validateAutoRenewal(element,baseDataValidator);
 
         throwExceptionIfValidationWarningsExist(dataValidationErrors);
     }
@@ -148,7 +141,12 @@ public class DepositAccountDataValidator {
                 .resource(DepositsApiConstants.FIXED_DEPOSIT_ACCOUNT_RESOURCE_NAME);
         final JsonElement element = this.fromApiJsonHelper.parse(json);
 
+        final Long productId = this.fromApiJsonHelper.extractLongNamed("productId", element);
+        final FixedDepositProduct depositProduct = this.fixedDepositProductRepository.findById(productId)
+                .orElseThrow(() -> new FixedDepositProductNotFoundException(productId));
+
         validateDepositDetailsForUpdate(element, baseDataValidator);
+        validateMinMaxDepositAmount(element, depositProduct, baseDataValidator, DepositAccountType.FIXED_DEPOSIT);
         validatePreClosureDetailForUpdate(element, baseDataValidator);
         validateDepositTermDeatilForUpdate(element, baseDataValidator, DepositAccountType.FIXED_DEPOSIT);
         // validateSavingsCharges(element, baseDataValidator);
@@ -171,7 +169,12 @@ public class DepositAccountDataValidator {
                 .resource(DepositsApiConstants.RECURRING_DEPOSIT_ACCOUNT_RESOURCE_NAME);
         final JsonElement element = this.fromApiJsonHelper.parse(json);
 
+        final Long productId = this.fromApiJsonHelper.extractLongNamed("productId", element);
+        final RecurringDepositProduct depositProduct = this.recurringDepositProductRepository.findById(productId)
+                .orElseThrow(() -> new FixedDepositProductNotFoundException(productId));
+
         validateDepositDetailsForSubmit(element, baseDataValidator);
+        validateMinMaxDepositAmount(element, depositProduct, baseDataValidator, DepositAccountType.RECURRING_DEPOSIT);
         validatePreClosureDetailForSubmit(element, baseDataValidator);
         validateDepositTermDeatilForSubmit(element, baseDataValidator, DepositAccountType.RECURRING_DEPOSIT);
         validateRecurringDetailForSubmit(element, baseDataValidator);
@@ -195,7 +198,12 @@ public class DepositAccountDataValidator {
                 .resource(DepositsApiConstants.RECURRING_DEPOSIT_ACCOUNT_RESOURCE_NAME);
         final JsonElement element = this.fromApiJsonHelper.parse(json);
 
+        final Long productId = this.fromApiJsonHelper.extractLongNamed("productId", element);
+        final RecurringDepositProduct depositProduct = this.recurringDepositProductRepository.findById(productId)
+                .orElseThrow(() -> new FixedDepositProductNotFoundException(productId));
+
         validateDepositDetailsForUpdate(element, baseDataValidator);
+        validateMinMaxDepositAmount(element, depositProduct, baseDataValidator, DepositAccountType.RECURRING_DEPOSIT);
         validatePreClosureDetailForUpdate(element, baseDataValidator);
         validateDepositTermDeatilForUpdate(element, baseDataValidator, DepositAccountType.RECURRING_DEPOSIT);
         validateRecurringDetailForUpdate(element, baseDataValidator);
@@ -802,6 +810,46 @@ public class DepositAccountDataValidator {
         if (this.fromApiJsonHelper.parameterExists(withHoldTaxParamName, element)) {
             final String withHoldTax = this.fromApiJsonHelper.extractStringNamed(withHoldTaxParamName, element);
             baseDataValidator.reset().parameter(withHoldTaxParamName).value(withHoldTax).ignoreIfNull().validateForBooleanValue();
+        }
+    }
+    private void validateMinMaxDepositAmount(final JsonElement element, final SavingsProduct depositProduct,
+                                             final DataValidatorBuilder baseDataValidator, final DepositAccountType depositAccountType) {
+
+        final DepositProductAmountDetails amountDetails;
+        final String amountParameterName;
+
+        if (depositAccountType == DepositAccountType.FIXED_DEPOSIT) {
+            amountDetails = ((FixedDepositProduct) depositProduct).depositProductTermAndPreClosure().depositProductAmountDetails();
+            amountParameterName = depositAmountParamName;
+
+        } else if (depositAccountType == DepositAccountType.RECURRING_DEPOSIT) {
+            amountDetails = ((RecurringDepositProduct) depositProduct).depositProductTermAndPreClosure().depositProductAmountDetails();
+            amountParameterName = mandatoryRecommendedDepositAmountParamName;
+
+        } else {
+            return;
+        }
+
+        final BigDecimal depositAmount = this.fromApiJsonHelper.extractBigDecimalWithLocaleNamed(amountParameterName, element);
+        final BigDecimal minDepositAmount = amountDetails.getMinDepositAmount();
+        final BigDecimal maxDepositAmount = amountDetails.getMaxDepositAmount();
+
+        if (minDepositAmount != null && minDepositAmount.compareTo(BigDecimal.ZERO) > 0 && maxDepositAmount != null && maxDepositAmount.compareTo(BigDecimal.ZERO) > 0) {
+            baseDataValidator.reset().parameter(amountParameterName).value(depositAmount).inMinAndMaxAmountRange(MathUtil.stripTrailingZeros(minDepositAmount), MathUtil.stripTrailingZeros(maxDepositAmount));
+
+        } else if (minDepositAmount != null && minDepositAmount.compareTo(BigDecimal.ZERO) > 0) {
+            baseDataValidator.reset().parameter(amountParameterName).value(depositAmount).notLessThanMin(MathUtil.stripTrailingZeros(minDepositAmount));
+
+        } else if (maxDepositAmount != null && maxDepositAmount.compareTo(BigDecimal.ZERO) > 0) {
+            baseDataValidator.reset().parameter(amountParameterName).value(depositAmount).notGreaterThanMax(MathUtil.stripTrailingZeros(minDepositAmount));
+
+        }
+    }
+
+    private void validateAutoRenewal(final JsonElement element, final DataValidatorBuilder baseDataValidator){
+        if (this.fromApiJsonHelper.parameterExists(autoRenewalParamName, element)) {
+            final String autoRenewal = this.fromApiJsonHelper.extractStringNamed(autoRenewalParamName, element);
+            baseDataValidator.reset().parameter(autoRenewalParamName).value(autoRenewal).ignoreIfNull().validateForBooleanValue();
         }
     }
 

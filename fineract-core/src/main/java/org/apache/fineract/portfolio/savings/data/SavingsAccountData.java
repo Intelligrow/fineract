@@ -88,6 +88,10 @@ public final class SavingsAccountData implements Serializable {
     private final BigDecimal minBalanceForInterestCalculation;
     private final BigDecimal onHoldFunds;
     private final boolean withHoldTax;
+    private final boolean autoRenewal;
+    private final BigDecimal renewalInterestRate;
+    private final BigDecimal renewalMaturityAmount;
+    private final LocalDate renewalMaturityDate;
     private final TaxGroupData taxGroup;
     private final LocalDate lastActiveTransactionDate;
     private final boolean isDormancyTrackingActive;
@@ -209,6 +213,10 @@ public final class SavingsAccountData implements Serializable {
         this.minBalanceForInterestCalculation = null;
         this.onHoldFunds = null;
         this.withHoldTax = false;
+        this.autoRenewal = false;
+        this.renewalInterestRate = null;
+        this.renewalMaturityAmount = null;
+        this.renewalMaturityDate = null;
         this.taxGroup = null;
         this.lastActiveTransactionDate = null;
         this.isDormancyTrackingActive = false;
@@ -469,6 +477,10 @@ public final class SavingsAccountData implements Serializable {
         this.minBalanceForInterestCalculation = null;
         this.onHoldFunds = null;
         this.withHoldTax = false;
+        this.autoRenewal = false;
+        this.renewalInterestRate = null;
+        this.renewalMaturityAmount = null;
+        this.renewalMaturityDate = null;
         this.taxGroup = null;
         this.lastActiveTransactionDate = null;
         this.isDormancyTrackingActive = false;
@@ -512,7 +524,8 @@ public final class SavingsAccountData implements Serializable {
             final BigDecimal overdraftLimit, final BigDecimal minRequiredBalance, final boolean enforceMinRequiredBalance,
             final BigDecimal maxAllowedLienLimit, final boolean lienAllowed, final BigDecimal minBalanceForInterestCalculation,
             final BigDecimal onHoldFunds, final BigDecimal nominalAnnualInterestRateOverdraft,
-            final BigDecimal minOverdraftForInterestCalculation, final boolean withHoldTax, final TaxGroupData taxGroup,
+            final BigDecimal minOverdraftForInterestCalculation, final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup,
+            final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final LocalDate renewalMaturityDate,
             final LocalDate lastActiveTransactionDate, final boolean isDormancyTrackingActive, final Integer daysToInactive,
             final Integer daysToDormancy, final Integer daysToEscheat, final BigDecimal savingsAmountOnHold) {
 
@@ -537,7 +550,8 @@ public final class SavingsAccountData implements Serializable {
                 interestCalculationTypeOptions, interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions,
                 withdrawalFeeTypeOptions, charges, chargeOptions, allowOverdraft, overdraftLimit, minRequiredBalance,
                 enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation, onHoldFunds,
-                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup, lastActiveTransactionDate,
+                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate,lastActiveTransactionDate,
                 isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
     }
 
@@ -595,6 +609,10 @@ public final class SavingsAccountData implements Serializable {
         final Collection<SavingsAccountChargeData> charges = null;
         final Collection<ChargeData> chargeOptions = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
         final TaxGroupData taxGroup = null;
         final SavingsAccountSubStatusEnumData subStatus = null;
         final String reasonForBlock = null;
@@ -613,8 +631,9 @@ public final class SavingsAccountData implements Serializable {
                 interestPostingPeriodTypeOptions, interestCalculationTypeOptions, interestCalculationDaysInYearTypeOptions,
                 lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges, chargeOptions, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup,
-                lastActiveTransactionDate, isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
+                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount,renewalMaturityDate, lastActiveTransactionDate, isDormancyTrackingActive,
+                daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
     }
 
     public static SavingsAccountData lookupWithProductDetails(final Long accountId, final String accountNo,
@@ -665,6 +684,10 @@ public final class SavingsAccountData implements Serializable {
         final Collection<ChargeData> chargeOptions = null;
         final boolean withHoldTax = false;
         final TaxGroupData taxGroup = null;
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final  BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
         final SavingsAccountSubStatusEnumData subStatus = null;
         final String reasonForBlock = null;
         final LocalDate lastActiveTransactionDate = null;
@@ -682,8 +705,9 @@ public final class SavingsAccountData implements Serializable {
                 interestPostingPeriodTypeOptions, interestCalculationTypeOptions, interestCalculationDaysInYearTypeOptions,
                 lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges, chargeOptions, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup,
-                lastActiveTransactionDate, isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
+                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate,lastActiveTransactionDate, isDormancyTrackingActive,
+                daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
     }
 
     public static SavingsAccountData withTemplateOptions(final SavingsAccountData account, final SavingsAccountData template,
@@ -718,7 +742,8 @@ public final class SavingsAccountData implements Serializable {
                 account.allowOverdraft, account.overdraftLimit, account.minRequiredBalance, account.enforceMinRequiredBalance,
                 account.maxAllowedLienLimit, account.lienAllowed, account.minBalanceForInterestCalculation, account.onHoldFunds,
                 account.nominalAnnualInterestRateOverdraft, account.minOverdraftForInterestCalculation, account.withHoldTax,
-                account.taxGroup, account.lastActiveTransactionDate, account.isDormancyTrackingActive, account.daysToInactive,
+                account.autoRenewal, account.taxGroup, account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate,
+                account.lastActiveTransactionDate, account.isDormancyTrackingActive, account.daysToInactive,
                 account.daysToDormancy, account.daysToEscheat, account.savingsAmountOnHold);
     }
 
@@ -744,7 +769,8 @@ public final class SavingsAccountData implements Serializable {
                 chargeOptions, account.allowOverdraft, account.overdraftLimit, account.minRequiredBalance,
                 account.enforceMinRequiredBalance, account.maxAllowedLienLimit, account.lienAllowed,
                 account.minBalanceForInterestCalculation, account.onHoldFunds, account.nominalAnnualInterestRateOverdraft,
-                account.minOverdraftForInterestCalculation, account.withHoldTax, account.taxGroup, account.lastActiveTransactionDate,
+                account.minOverdraftForInterestCalculation, account.withHoldTax, account.autoRenewal, account.taxGroup,
+                account.renewalInterestRate, account.renewalMaturityAmount, account.renewalMaturityDate, account.lastActiveTransactionDate,
                 account.isDormancyTrackingActive, account.daysToInactive, account.daysToDormancy, account.daysToEscheat,
                 account.savingsAmountOnHold);
     }
@@ -783,6 +809,10 @@ public final class SavingsAccountData implements Serializable {
         final BigDecimal minBalanceForInterestCalculation = null;
         final BigDecimal onHoldFunds = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
         final TaxGroupData taxGroup = null;
 
         final SavingsAccountSummaryData summary = null;
@@ -816,8 +846,9 @@ public final class SavingsAccountData implements Serializable {
                 interestPostingPeriodTypeOptions, interestCalculationTypeOptions, interestCalculationDaysInYearTypeOptions,
                 lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges, chargeOptions, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup,
-                lastActiveTransactionDate, isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
+                onHoldFunds, nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate, lastActiveTransactionDate, isDormancyTrackingActive,
+                daysToInactive, daysToDormancy, daysToEscheat, savingsAmountOnHold);
     }
 
     private SavingsAccountData(final Long id, final String accountNo, final EnumOptionData depositType, final String externalId,
@@ -839,7 +870,8 @@ public final class SavingsAccountData implements Serializable {
             final BigDecimal overdraftLimit, final BigDecimal minRequiredBalance, final boolean enforceMinRequiredBalance,
             final BigDecimal maxAllowedLienLimit, final boolean lienAllowd, final BigDecimal minBalanceForInterestCalculation,
             final BigDecimal onHoldFunds, final BigDecimal nominalAnnualInterestRateOverdraft,
-            final BigDecimal minOverdraftForInterestCalculation, final boolean withHoldTax, final TaxGroupData taxGroup,
+            final BigDecimal minOverdraftForInterestCalculation, final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup,
+            final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final LocalDate renewalMaturityDate,
             final LocalDate lastActiveTransactionDate, final boolean isDormancyTrackingActive, final Integer daysToInactive,
             final Integer daysToDormancy, final Integer daysToEscheat, final BigDecimal savingsAmountOnHold) {
         this.id = id;
@@ -899,6 +931,10 @@ public final class SavingsAccountData implements Serializable {
         this.minBalanceForInterestCalculation = minBalanceForInterestCalculation;
         this.onHoldFunds = onHoldFunds;
         this.withHoldTax = withHoldTax;
+        this.autoRenewal = autoRenewal;
+        this.renewalInterestRate = renewalInterestRate;
+        this.renewalMaturityAmount = renewalMaturityAmount;
+        this.renewalMaturityDate = renewalMaturityDate;
         this.taxGroup = taxGroup;
         this.lastActiveTransactionDate = lastActiveTransactionDate;
         this.isDormancyTrackingActive = isDormancyTrackingActive;
@@ -975,4 +1011,19 @@ public final class SavingsAccountData implements Serializable {
         return this.isDormancyTrackingActive;
     }
 
+    public boolean isAutoRenewal() {
+        return autoRenewal;
+    }
+
+    public BigDecimal getRenewalInterestRate() {
+        return renewalInterestRate;
+    }
+
+    public BigDecimal getRenewalMaturityAmount() {
+        return renewalMaturityAmount;
+    }
+
+    public LocalDate getRenewalMaturityDate() {
+        return renewalMaturityDate;
+    }
 }

@@ -63,7 +63,7 @@ public enum JobName {
     WORKING_CAPITAL_LOAN_COB_JOB("Working Capital Loan COB"), //
     RETAINED_EARNING("Retained Earning Job"), //
     AUTO_DATABASE_BACKUP("Auto Database Backup"), //
-    ; //
+    SAVINGS_ACCOUNT_AUTO_RENEWAL("Savings Account Auto Renewal"); //
 
     private final String name;
 

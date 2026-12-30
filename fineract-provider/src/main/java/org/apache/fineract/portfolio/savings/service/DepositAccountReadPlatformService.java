@@ -25,6 +25,7 @@ import org.apache.fineract.infrastructure.core.service.Page;
 import org.apache.fineract.portfolio.account.data.AccountTransferDTO;
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.data.DepositAccountData;
+import org.apache.fineract.portfolio.savings.data.FixedDepositRenewelData;
 import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionData;
 
 public interface DepositAccountReadPlatformService {
@@ -41,6 +42,8 @@ public interface DepositAccountReadPlatformService {
 
     DepositAccountData retrieveOneWithChartSlabs(DepositAccountType depositAccountType, Long productId);
 
+    Collection<FixedDepositRenewelData> retrieveRenewal(Long accountId);
+
     Collection<SavingsAccountTransactionData> retrieveAllTransactions(DepositAccountType depositAccountType, Long accountId);
 
     DepositAccountData retrieveTemplate(DepositAccountType depositAccountType, Long clientId, Long groupId, Long productId,
@@ -53,4 +56,6 @@ public interface DepositAccountReadPlatformService {
     Collection<AccountTransferDTO> retrieveDataForInterestTransfer();
 
     Collection<Map<String, Object>> retriveDataForRDScheduleCreation();
+
+    Collection<DepositAccountData> retrieveAllAccountsByStatusWithWaitPeriod(final DepositAccountType depositAccountType, Integer status, Integer waitPeriod);
 }

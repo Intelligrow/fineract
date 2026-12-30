@@ -262,4 +262,7 @@
     <include file="parts/0242_agent_collection.xml" relativeToChangelogFile="true"/>
     <include file="parts/0244_add_user_type_enum_to_m_appuser.xml" relativeToChangelogFile="true"/>
     <include file="parts/0245_add_data_dump_job.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0242_rename_loan_external_id_constraint.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0243_rename_savings_external_id_constraint.xml" relativeToChangelogFile="true"/>
+    <include file="parts/0245_add_fd_auto_renewal.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
