@@ -49,6 +49,7 @@ public class SavingsAccountTransactionEnumData implements Serializable {
     private final boolean escheat;
     private final boolean amountHold;
     private final boolean amountRelease;
+    private final boolean renewalDeposit;
     private final boolean accrual;
 
     public SavingsAccountTransactionEnumData(final Long id, final String code, final String value) {
@@ -75,6 +76,7 @@ public class SavingsAccountTransactionEnumData implements Serializable {
         this.escheat = transactionType == SavingsAccountTransactionType.ESCHEAT;
         this.amountHold = transactionType == SavingsAccountTransactionType.AMOUNT_HOLD;
         this.amountRelease = transactionType == SavingsAccountTransactionType.AMOUNT_RELEASE;
+        this.renewalDeposit = transactionType == SavingsAccountTransactionType.RENEWAL_DEPOSIT;
     }
 
     public boolean isIncomeFromInterest() {
@@ -91,6 +93,10 @@ public class SavingsAccountTransactionEnumData implements Serializable {
 
     public boolean isChargeTransaction() {
         return feeDeduction;
+    }
+
+    public boolean isRenewalDeposit() {
+        return renewalDeposit;
     }
 
     public boolean isAnnualFee() {

@@ -27,20 +27,19 @@ import static org.apache.fineract.portfolio.savings.SavingsApiConstants.dueAsOfD
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+
+import com.google.gson.Gson;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.minidev.json.JSONObject;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.accounting.journalentry.service.JournalEntryWritePlatformService;
+import org.apache.fineract.commands.domain.CommandWrapper;
+import org.apache.fineract.commands.service.CommandWrapperBuilder;
+import org.apache.fineract.commands.service.PortfolioCommandSourceWritePlatformService;
 import org.apache.fineract.infrastructure.configuration.domain.ConfigurationDomainService;
 import org.apache.fineract.infrastructure.core.api.JsonCommand;
 import org.apache.fineract.infrastructure.core.data.ApiParameterError;
@@ -80,6 +79,7 @@ import org.apache.fineract.portfolio.client.exception.ClientNotActiveException;
 import org.apache.fineract.portfolio.common.domain.PeriodFrequencyType;
 import org.apache.fineract.portfolio.group.domain.Group;
 import org.apache.fineract.portfolio.group.exception.GroupNotActiveException;
+import org.apache.fineract.portfolio.interestratechart.data.ChartData;
 import org.apache.fineract.portfolio.note.domain.Note;
 import org.apache.fineract.portfolio.note.domain.NoteRepository;
 import org.apache.fineract.portfolio.paymentdetail.domain.PaymentDetail;
@@ -88,26 +88,12 @@ import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.DepositsApiConstants;
 import org.apache.fineract.portfolio.savings.SavingsAccountTransactionType;
 import org.apache.fineract.portfolio.savings.SavingsApiConstants;
-import org.apache.fineract.portfolio.savings.data.DepositAccountTransactionDataValidator;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountChargeDataValidator;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionDTO;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountAssembler;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountDomainService;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountOnHoldTransaction;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountOnHoldTransactionRepository;
-import org.apache.fineract.portfolio.savings.domain.DepositAccountRecurringDetail;
-import org.apache.fineract.portfolio.savings.domain.FixedDepositAccount;
-import org.apache.fineract.portfolio.savings.domain.RecurringDepositAccount;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccount;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountCharge;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountChargeRepositoryWrapper;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountRepositoryWrapper;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountStatusType;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransaction;
-import org.apache.fineract.portfolio.savings.domain.SavingsAccountTransactionRepository;
+import org.apache.fineract.portfolio.savings.data.*;
+import org.apache.fineract.portfolio.savings.domain.*;
 import org.apache.fineract.portfolio.savings.exception.SavingsAccountTransactionNotFoundException;
 import org.apache.fineract.portfolio.savings.exception.TransactionUpdateNotAllowedException;
 import org.apache.fineract.useradministration.domain.AppUser;
+import org.eclipse.persistence.exceptions.JSONException;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
@@ -138,6 +124,9 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
     private final HolidayRepositoryWrapper holidayRepository;
     private final WorkingDaysRepositoryWrapper workingDaysRepository;
     private final DepositAccountOnHoldTransactionRepository depositAccountOnHoldTransactionRepository;
+    private final DepositAccountAutoRenewalHistoryRepository depositAccountAutoRenewalHistoryRepository;
+    private final PortfolioCommandSourceWritePlatformService commandsSourceWritePlatformService;
+    private final FixedDepositRenewelRepository fixedDepositrenewelRepository;
 
     @Transactional
     @Override
@@ -214,6 +203,19 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                     false);
             this.savingAccountRepositoryWrapper.saveAndFlush(account);
         }
+        DepositAccountAutoRenewalHistory history = new DepositAccountAutoRenewalHistory();
+        history.setSavingsAccount(account);
+        history.setRenewalCycle(0);
+        history.setPeriod(String.valueOf(account.getAccountTermAndPreClosure().depositPeriod()) +
+                SavingsEnumerations.lockinPeriodFrequencyType(account.getAccountTermAndPreClosure().depositPeriodFrequencyType()).getValue());
+        history.setActivationDate(Date.from(account.getActivatedOnDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        history.setMaturityDate(Date.from(account.getAccountTermAndPreClosure().getMaturityDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+
+        history.setPrincipalAmount(account.getAccountTermAndPreClosure().getDepositAmount());
+        history.setAmount(account.getAccountTermAndPreClosure().getMaturityAmount());
+        history.setInterestAmount(account.getAccountTermAndPreClosure().getMaturityAmount().subtract(account.getAccountTermAndPreClosure().getDepositAmount()));
+
+        this.depositAccountAutoRenewalHistoryRepository.save(history);
         postJournalEntries(account, existingTransactionIds, existingReversedTransactionIds);
 
         return new CommandProcessingResultBuilder() //
@@ -482,6 +484,140 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
 
     @Transactional
     @Override
+    public CommandProcessingResult renewAccount(Long savingsId, JsonCommand command) {
+        final DepositAccountData savingsAccountData = this.depositAccountReadPlatformService.retrieveOne(DepositAccountType.FIXED_DEPOSIT, savingsId);
+        final BigDecimal transactionAmount = command.bigDecimalValueOfParameterNamed("amount");
+        final LocalDate transactionDate = command.localDateValueOfParameterNamed("transactionDate");
+
+        FixedDepositAccountData savingsAccount = (FixedDepositAccountData) savingsAccountData;
+
+        try {
+
+            JSONObject json = new JSONObject();
+            try {
+                json.put("transactionDate", formatDate(transactionDate));
+                json.put("transactionAmount", transactionAmount);
+                json.put("paymentTypeId", 1L);
+                json.put("locale", "en");
+                json.put("dateFormat", "dd MMMM yyyy");
+
+            } catch (JSONException e) {
+
+            }
+
+            final CommandWrapperBuilder builder = new CommandWrapperBuilder().withJson(json.toString());
+            CommandProcessingResult result = null;
+            final CommandWrapper commandRequest = builder.savingsAccountWithdrawal(savingsAccount.getId())
+                    .build();
+            result = this.commandsSourceWritePlatformService.logCommandSource(commandRequest);
+
+
+            final FixedDepositAccountData account = (FixedDepositAccountData) this.depositAccountReadPlatformService.retrieveTemplate(DepositAccountType.FIXED_DEPOSIT,
+                    savingsAccount.getClientId(), null, savingsAccount.getDepositProductId(), false);
+
+            final FixedDepositAccountCreateData createData = new FixedDepositAccountCreateData();
+            final ChartData chart = new ChartData();
+            final List<ChartData> charts = new ArrayList<ChartData>();
+
+            chart.setActiveChart(true);
+            chart.setDateFormat("dd MMMM yyyy");
+            chart.setLocale("en");
+            chart.setFromDate(formatDate(account.getAccountChart().fromDate()));
+
+            if(account.getAccountChart().endDate() != null) {
+                chart.setEndDate(formatDate(account.getAccountChart().endDate()));
+            }
+            chart.setChartSlabs(account.getAccountChart().getChartSlabs());
+            charts.add(chart);
+
+            createData.setProductId(savingsAccount.getDepositProductId());
+            createData.setNominalAnnualInterestRate(account.getNominalAnnualInterestRate());
+            createData.setWithHoldTax(account.isWithHoldTax());
+            createData.setAutoRenewal(account.isAutoRenewal());
+            createData.setInterestCompoundingPeriodType(account.getInterestCompoundingPeriodType().getId());
+            createData.setInterestPostingPeriodType(account.getInterestPostingPeriodType().getId());
+            createData.setInterestCalculationType(account.getInterestCalculationType().getId());
+            createData.setInterestCalculationDaysInYearType(account.getInterestCalculationDaysInYearType().getId());
+            createData.setPreClosurePenalApplicable(account.isPreClosurePenalApplicable());
+            createData.setPreClosurePenalInterest(account.getPreClosurePenalInterest());
+            createData.setPreClosurePenalInterestOnTypeId(account.getPreClosurePenalInterestOnType() != null
+                            ? account.getPreClosurePenalInterestOnType().getId() : null);
+            createData.setMinDepositTerm(account.getMinDepositTerm());
+            createData.setMinDepositTermTypeId(account.getMinDepositTermType().getId());
+            createData.setTransferInterestToSavings(account.getTransferInterestToSavings());
+            createData.setDepositAmount(transactionAmount);
+            createData.setDepositPeriod(savingsAccount.getDepositPeriod());
+            createData.setDepositPeriodFrequencyId(savingsAccount.getDepositPeriodFrequency().getId());
+            createData.setSubmittedOnDate(formatDate(savingsAccount.getMaturityDate()));
+            createData.setLocale("en");
+            createData.setDateFormat("dd MMMM yyyy");
+            createData.setMonthDayFormat("dd MMM");
+            createData.setClientId(savingsAccount.getClientId());
+            createData.setCharts(charts);
+            createData.setOldFDNo(savingsAccount.getExternalId() != null ? savingsAccount.getExternalId() : savingsAccount.getAccountNo());
+
+            String newAccJson = new Gson().toJson(createData);
+
+            final CommandWrapperBuilder newAccbuilder = new CommandWrapperBuilder()
+                    .withJson(newAccJson);
+            CommandProcessingResult newAccresult = null;
+            final CommandWrapper newAcccommandRequest = newAccbuilder.createFixedDepositAccount().build();
+            newAccresult = this.commandsSourceWritePlatformService.logCommandSource(newAcccommandRequest);
+
+            JSONObject accApproveJson = new JSONObject();
+            try {
+                accApproveJson.put("approvedOnDate", formatDate(savingsAccount.getMaturityDate()));
+                accApproveJson.put("locale", "en");
+                accApproveJson.put("dateFormat", "dd MMMM yyyy");
+
+            } catch (JSONException e) {
+
+            }
+
+            final CommandWrapperBuilder accApprovebuilder = new CommandWrapperBuilder()
+                    .withJson(accApproveJson.toString());
+            CommandProcessingResult accApproveresult = null;
+            final CommandWrapper accApprovecommandRequest = accApprovebuilder.approveFixedDepositAccountApplication(newAccresult.getResourceId()).build();
+            accApproveresult = this.commandsSourceWritePlatformService.logCommandSource(accApprovecommandRequest);
+
+            JSONObject accActivateJson = new JSONObject();
+            try {
+                accActivateJson.put("activatedOnDate", formatDate(savingsAccount.getMaturityDate()));
+                accActivateJson.put("transactionDate", formatDate(transactionDate));
+                accActivateJson.put("locale", "en");
+                accActivateJson.put("dateFormat", "dd MMMM yyyy");
+
+            } catch (JSONException e) {
+
+            }
+            final CommandWrapperBuilder accActivatebuilder = new CommandWrapperBuilder()
+                    .withJson(accActivateJson.toString());
+            CommandProcessingResult accActivateresult = null;
+            final CommandWrapper accActivatecommandRequest = accActivatebuilder.fixedDepositAccountActivation(accApproveresult.getResourceId()).build();
+            accActivateresult = this.commandsSourceWritePlatformService.logCommandSource(accActivatecommandRequest);
+
+            Integer fullrenewal = 0;
+
+            if (transactionAmount.compareTo(savingsAccount.getMaturityAmount()) >= 0) {
+                fullrenewal = 1;
+            }
+            FixedDepositRenewel res = FixedDepositRenewel.RenewalDetails(savingsAccount.getId(),newAccresult.getResourceId(), transactionAmount, transactionAmount, savingsAccount, fullrenewal);
+            this.fixedDepositrenewelRepository.save(res);
+            return accActivateresult;
+
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("FD renewal failed for account ID: " + savingsId, e);
+
+        }
+
+    }
+    private String formatDate(LocalDate date) {
+        return date != null ? date.format(DateTimeFormatter.ofPattern("dd MMMM yyyy")) : null;
+    }
+    @Transactional
+    @Override
     public CommandProcessingResult calculateInterest(final Long savingsId, final DepositAccountType depositAccountType) {
 
         final boolean isSavingsInterestPostingAtCurrentPeriodEnd = this.configurationDomainService
@@ -523,6 +659,26 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                 .withClientId(account.clientId()) //
                 .withGroupId(account.groupId()) //
                 .withSavingsId(savingsId) //
+                .build();
+    }
+
+    @Transactional
+    @Override
+    public CommandProcessingResult postInterestAfterAutoRenewal(final Long accountId, final DepositAccountType depositAccountType) {
+        final FixedDepositAccount account = (FixedDepositAccount) this.depositAccountAssembler
+                .assembleFrom(accountId, depositAccountType);
+        final FixedDepositAccount newAccount = (FixedDepositAccount) this.depositAccountAssembler.assembleFrom(account.getId(), depositAccountType);
+        newAccount.setChart(account.getChart());
+        newAccount.getChart().setAccount(account);
+
+        checkClientOrGroupActive(newAccount);
+        postInterest(newAccount);
+        return new CommandProcessingResultBuilder() //
+                .withEntityId(account.getId()) //
+                .withOfficeId(account.officeId()) //
+                .withClientId(account.clientId()) //
+                .withGroupId(account.groupId()) //
+                .withSavingsId(account.getId()) //
                 .build();
     }
 
@@ -931,7 +1087,22 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
             changes.put("note", noteText);
             this.noteRepository.save(note);
         }
+        List <DepositAccountAutoRenewalHistory> histories = this.depositAccountAutoRenewalHistoryRepository.findBySavingsAccount(account.getId());
 
+        DepositAccountAutoRenewalHistory lastHistory = null;
+
+
+        if (histories != null && !histories.isEmpty())
+            lastHistory = histories.get(histories.size()-1);
+
+
+        if(lastHistory != null) {
+            lastHistory.setCloseAmount(account.getAccountTermAndPreClosure().getMaturityAmount());
+            lastHistory.setCloseDate(Date.from(account.getClosedOnDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            lastHistory.setInterestRate(account.getNominalAnnualInterestRate());
+            this.depositAccountAutoRenewalHistoryRepository.save(lastHistory);
+
+        }
         return new CommandProcessingResultBuilder() //
                 .withEntityId(savingsId) //
                 .withOfficeId(account.officeId()) //
@@ -989,13 +1160,34 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
                 DepositAccountType.FIXED_DEPOSIT);
         checkClientOrGroupActive(account);
 
-        this.depositAccountDomainService.handleFDAccountPreMatureClosure(account, paymentDetail, user, command, changes);
+        Map<Long, BigDecimal> returnMap = this.depositAccountDomainService.handleFDAccountPreMatureClosure(account, paymentDetail, user, command, changes);
+        BigDecimal originalInterestRate = BigDecimal.ZERO;
 
+        for (Map.Entry<Long, BigDecimal> entry : returnMap.entrySet()) {
+            originalInterestRate = entry.getValue();
+        }
         final String noteText = command.stringValueOfParameterNamed("note");
         if (StringUtils.isNotBlank(noteText)) {
             final Note note = Note.savingNote(account, noteText);
             changes.put("note", noteText);
             this.noteRepository.save(note);
+        }
+        List <DepositAccountAutoRenewalHistory> histories = this.depositAccountAutoRenewalHistoryRepository.findBySavingsAccount(account.getId());
+
+        DepositAccountAutoRenewalHistory lastHistory = null;
+
+
+        if (histories != null && !histories.isEmpty())
+            lastHistory = histories.get(histories.size()-1);
+
+
+        if(lastHistory != null) {
+            lastHistory.setCloseAmount(account.getAccountTermAndPreClosure().getMaturityAmount());
+            lastHistory.setCloseDate(Date.from(account.getClosedOnDate().atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            lastHistory.setInterestRate(account.getNominalAnnualInterestRate());
+            lastHistory.setPreMatureInterestRate(originalInterestRate);
+            this.depositAccountAutoRenewalHistoryRepository.save(lastHistory);
+
         }
 
         return new CommandProcessingResultBuilder() //

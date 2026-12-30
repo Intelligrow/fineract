@@ -43,11 +43,9 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Set;
+import java.time.ZoneId;
+import java.util.*;
+
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.commands.domain.CommandWrapper;
@@ -75,10 +73,9 @@ import org.apache.fineract.portfolio.account.service.AccountAssociationsReadPlat
 import org.apache.fineract.portfolio.savings.DepositAccountType;
 import org.apache.fineract.portfolio.savings.DepositsApiConstants;
 import org.apache.fineract.portfolio.savings.SavingsApiConstants;
-import org.apache.fineract.portfolio.savings.data.DepositAccountData;
-import org.apache.fineract.portfolio.savings.data.FixedDepositAccountData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountChargeData;
-import org.apache.fineract.portfolio.savings.data.SavingsAccountTransactionData;
+import org.apache.fineract.portfolio.savings.data.*;
+import org.apache.fineract.portfolio.savings.domain.DepositAccountAutoRenewalHistory;
+import org.apache.fineract.portfolio.savings.domain.DepositAccountAutoRenewalHistoryRepository;
 import org.apache.fineract.portfolio.savings.service.DepositAccountPreMatureCalculationPlatformService;
 import org.apache.fineract.portfolio.savings.service.DepositAccountReadPlatformService;
 import org.apache.fineract.portfolio.savings.service.FixedDepositAccountInterestCalculationService;
@@ -107,6 +104,7 @@ public class FixedDepositAccountsApiResource {
     private final BulkImportWorkbookPopulatorService bulkImportWorkbookPopulatorService;
     private final FixedDepositAccountInterestCalculationService fixedDepositAccountInterestCalculationService;
     private final SqlValidator sqlValidator;
+    private final DepositAccountAutoRenewalHistoryRepository historyRepository;
 
     @GET
     @Path("template")
@@ -229,15 +227,63 @@ public class FixedDepositAccountsApiResource {
             throw new UnrecognizedQueryParamException("status", chargeStatus, new Object[] { "all", "active", "inactive" });
         }
 
+        Collection<FixedDepositRenewelData> retrieveRenewal = this.depositAccountReadPlatformService.retrieveRenewal(accountId);
         final FixedDepositAccountData account = (FixedDepositAccountData) this.depositAccountReadPlatformService
                 .retrieveOneWithChartSlabs(DepositAccountType.FIXED_DEPOSIT, accountId);
-
+        Integer subStatus = account.getSubStatus();
         final Set<String> mandatoryResponseParameters = new HashSet<>();
         final FixedDepositAccountData accountTemplate = populateTemplateAndAssociations(accountId, account, staffInSelectedOfficeOnly,
-                chargeStatus, uriInfo, mandatoryResponseParameters);
+                chargeStatus, uriInfo, mandatoryResponseParameters,retrieveRenewal);
         accountTemplate.setActivationCharge(getActivationCharge(accountId));
         final ApiRequestJsonSerializationSettings settings = this.apiRequestParameterHelper.process(uriInfo.getQueryParameters(),
                 mandatoryResponseParameters);
+
+        accountTemplate.setSubStatus(subStatus);
+
+        List<DepositAccountAutoRenewalHistory> history = this.historyRepository.findBySavingsAccount(accountId);
+
+        List<DepositAccountAutoRenewalHistoryData> historyData = new ArrayList<>();
+
+        for(DepositAccountAutoRenewalHistory h : history) {
+
+            DepositAccountAutoRenewalHistoryData hd = new DepositAccountAutoRenewalHistoryData();
+
+            hd.setAmount(h.getAmount());
+            hd.setInterestRate(h.getInterestRate());
+
+            if(h.getMaturityDate() != null)
+                hd.setMaturityDate(h.getMaturityDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+
+            hd.setRenewalCycle(h.getRenewalCycle());
+            hd.setSavingsAccountId(h.getSavingsAccount().getId());
+
+            if(h.getActivationDate() != null)
+                hd.setActivationDate(h.getActivationDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+
+            hd.setCloseAmount(h.getCloseAmount());
+            hd.setPeriod(h.getPeriod());
+            hd.setPrincipalAmount(h.getPrincipalAmount());
+
+            if(h.getCloseDate() != null)
+                hd.setCloseDate(h.getCloseDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+
+            if(accountTemplate.getTimeline().getClosedOnDate() != null)
+                hd.setCloseDate(h.getCloseDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate());
+
+            hd.setInterestAmount(h.getInterestAmount());
+
+            if(h.getCloseAmount() != null)
+                hd.setInterestAmount(h.getCloseAmount().subtract(h.getPrincipalAmount()));
+
+            hd.setInterestRate(h.getInterestRate());
+            hd.setPreMatureInterestRate(h.getPreMatureInterestRate());
+
+            historyData.add(hd);
+        }
+
+        accountTemplate.setHistory(historyData);
+        accountTemplate.setFixedDepositRenewelData(retrieveRenewal);
+
         return this.toApiJsonSerializer.serialize(settings, accountTemplate,
                 DepositsApiConstants.FIXED_DEPOSIT_ACCOUNT_RESPONSE_DATA_PARAMETERS);
     }
@@ -281,7 +327,7 @@ public class FixedDepositAccountsApiResource {
 
     private FixedDepositAccountData populateTemplateAndAssociations(final Long accountId, final FixedDepositAccountData savingsAccount,
             final boolean staffInSelectedOfficeOnly, final String chargeStatus, final UriInfo uriInfo,
-            final Set<String> mandatoryResponseParameters) {
+            final Set<String> mandatoryResponseParameters, final  Collection<FixedDepositRenewelData> retrieveRenewal) {
 
         Collection<SavingsAccountTransactionData> transactions = null;
         Collection<SavingsAccountChargeData> charges = null;
@@ -518,5 +564,20 @@ public class FixedDepositAccountsApiResource {
         final Long importDocumentId = this.bulkImportWorkbookService.importWorkbook(GlobalEntityType.FIXED_DEPOSIT_TRANSACTIONS.toString(),
                 uploadedInputStream, fileDetail, locale, dateFormat);
         return this.toApiJsonSerializer.serialize(importDocumentId);
+    }
+
+
+    @POST
+    @Path("{accountId}/renewAccount")
+    @Consumes({ MediaType.APPLICATION_JSON })
+    @Produces({ MediaType.APPLICATION_JSON })
+    public String renewAccount(@PathParam("accountId") final Long accountId, final String apiRequestBodyAsJson) {
+
+        final CommandWrapper commandRequest = new CommandWrapperBuilder().renewFixedDepositAccount(accountId).withJson(apiRequestBodyAsJson)
+                .build();
+
+        final CommandProcessingResult result = this.commandsSourceWritePlatformService.logCommandSource(commandRequest);
+
+        return this.toApiJsonSerializer.serialize(result);
     }
 }

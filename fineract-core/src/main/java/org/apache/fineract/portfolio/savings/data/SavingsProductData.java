@@ -80,6 +80,7 @@ public final class SavingsProductData implements Serializable {
     private final BigDecimal nominalAnnualInterestRateOverdraft;
     private final BigDecimal minOverdraftForInterestCalculation;
     private final boolean withHoldTax;
+    private final boolean autoRenewal;
     private final TaxGroupData taxGroup;
     @Setter
     @Getter
@@ -152,6 +153,7 @@ public final class SavingsProductData implements Serializable {
         final BigDecimal nominalAnnualInterestRateOverdraft = null;
         final BigDecimal minOverdraftForInterestCalculation = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
         final TaxGroupData taxGroup = null;
         final Boolean isDormancyTrackingActive = false;
         final Long daysToInactive = null;
@@ -166,7 +168,7 @@ public final class SavingsProductData implements Serializable {
                 withdrawalFeeTypeOptions, paymentTypeOptions, accountingRuleOptions, accountingMappingOptions, charges, chargeOptions,
                 penaltyOptions, feeToIncomeAccountMappings, penaltyToIncomeAccountMappings, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup, taxGroupOptions,
+                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup, taxGroupOptions,
                 isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, accountMappingForPayment);
     }
 
@@ -183,7 +185,7 @@ public final class SavingsProductData implements Serializable {
                 product.feeToIncomeAccountMappings, product.penaltyToIncomeAccountMappings, product.allowOverdraft, product.overdraftLimit,
                 product.minRequiredBalance, product.enforceMinRequiredBalance, product.maxAllowedLienLimit, product.lienAllowed,
                 product.minBalanceForInterestCalculation, product.nominalAnnualInterestRateOverdraft,
-                product.minOverdraftForInterestCalculation, product.withHoldTax, product.taxGroup, product.taxGroupOptions,
+                product.minOverdraftForInterestCalculation, product.withHoldTax, product.autoRenewal, product.taxGroup, product.taxGroupOptions,
                 product.isDormancyTrackingActive, product.daysToInactive, product.daysToDormancy, product.daysToEscheat,
                 product.accountMappingForPayment);
     }
@@ -215,7 +217,7 @@ public final class SavingsProductData implements Serializable {
                 existingProduct.overdraftLimit, existingProduct.minRequiredBalance, existingProduct.enforceMinRequiredBalance,
                 existingProduct.maxAllowedLienLimit, existingProduct.lienAllowed, existingProduct.minBalanceForInterestCalculation,
                 existingProduct.nominalAnnualInterestRateOverdraft, existingProduct.minOverdraftForInterestCalculation,
-                existingProduct.withHoldTax, existingProduct.taxGroup, taxGroupOptions, existingProduct.isDormancyTrackingActive,
+                existingProduct.withHoldTax, existingProduct.autoRenewal, existingProduct.taxGroup, taxGroupOptions, existingProduct.isDormancyTrackingActive,
                 existingProduct.daysToInactive, existingProduct.daysToDormancy, existingProduct.daysToEscheat, accountMappingForPayment);
     }
 
@@ -250,7 +252,7 @@ public final class SavingsProductData implements Serializable {
                 existingProduct.minRequiredBalance, existingProduct.enforceMinRequiredBalance, existingProduct.maxAllowedLienLimit,
                 existingProduct.lienAllowed, existingProduct.minBalanceForInterestCalculation,
                 existingProduct.nominalAnnualInterestRateOverdraft, existingProduct.minOverdraftForInterestCalculation,
-                existingProduct.withHoldTax, existingProduct.taxGroup, existingProduct.taxGroupOptions,
+                existingProduct.withHoldTax, existingProduct.autoRenewal, existingProduct.taxGroup, existingProduct.taxGroupOptions,
                 existingProduct.isDormancyTrackingActive, existingProduct.daysToInactive, existingProduct.daysToDormancy,
                 existingProduct.daysToEscheat, existingProduct.accountMappingForPayment);
     }
@@ -264,7 +266,7 @@ public final class SavingsProductData implements Serializable {
             final BigDecimal minRequiredBalance, final boolean enforceMinRequiredBalance, final BigDecimal maxAllowedLienLimit,
             final boolean lienAllowed, final BigDecimal minBalanceForInterestCalculation,
             final BigDecimal nominalAnnualInterestRateOverdraft, final BigDecimal minOverdraftForInterestCalculation,
-            final boolean withHoldTax, final TaxGroupData taxGroup, final Boolean isDormancyTrackingActive, final Long daysToInactive,
+            final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup, final Boolean isDormancyTrackingActive, final Long daysToInactive,
             final Long daysToDormancy, final Long daysToEscheat) {
 
         final Map<String, Object> accountingMappings = null;
@@ -296,7 +298,7 @@ public final class SavingsProductData implements Serializable {
                 withdrawalFeeTypeOptions, paymentTypeOptions, accountingRuleOptions, accountingMappingOptions, charges, chargeOptions,
                 penaltyOptions, feeToIncomeAccountMappings, penaltyToIncomeAccountMappings, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup, taxGroupOptions,
+                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup, taxGroupOptions,
                 isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, accountMappingForPayment);
     }
 
@@ -327,6 +329,7 @@ public final class SavingsProductData implements Serializable {
         final boolean lienAllowed = false;
         final BigDecimal minBalanceForInterestCalculation = null;
         final boolean withHoldTax = false;
+        final boolean autoRenewal = false;
         final TaxGroupData taxGroup = null;
 
         final Collection<CurrencyData> currencyOptions = null;
@@ -359,7 +362,7 @@ public final class SavingsProductData implements Serializable {
                 withdrawalFeeTypeOptions, paymentTypeOptions, accountingRuleOptions, accountingMappingOptions, charges, chargeOptions,
                 penaltyOptions, feeToIncomeAccountMappings, penaltyToIncomeAccountMappings, allowOverdraft, overdraftLimit,
                 minRequiredBalance, enforceMinRequiredBalance, maxAllowedLienLimit, lienAllowed, minBalanceForInterestCalculation,
-                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, taxGroup, taxGroupOptions,
+                nominalAnnualInterestRateOverdraft, minOverdraftForInterestCalculation, withHoldTax, autoRenewal, taxGroup, taxGroupOptions,
                 isDormancyTrackingActive, daysToInactive, daysToDormancy, daysToEscheat, accountMappingForPayment);
     }
 
@@ -418,6 +421,7 @@ public final class SavingsProductData implements Serializable {
         this.minOverdraftForInterestCalculation = null;
         this.taxGroup = null;
         this.withHoldTax = false;
+        this.autoRenewal = false;
         this.taxGroupOptions = null;
         this.isDormancyTrackingActive = null;
         this.daysToInactive = null;
@@ -446,7 +450,7 @@ public final class SavingsProductData implements Serializable {
             final BigDecimal overdraftLimit, final BigDecimal minRequiredBalance, final boolean enforceMinRequiredBalance,
             final BigDecimal maxAllowedLienLimit, final boolean lienAllowed, final BigDecimal minBalanceForInterestCalculation,
             final BigDecimal nominalAnnualInterestRateOverdraft, final BigDecimal minOverdraftForInterestCalculation,
-            final boolean withHoldTax, final TaxGroupData taxGroup, final Collection<TaxGroupData> taxGroupOptions,
+            final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup, final Collection<TaxGroupData> taxGroupOptions,
             final Boolean isDormancyTrackingActive, final Long daysToInactive, final Long daysToDormancy, final Long daysToEscheat,
             final String accountMappingForPayment) {
         this.id = id;
@@ -502,6 +506,7 @@ public final class SavingsProductData implements Serializable {
         this.minOverdraftForInterestCalculation = minOverdraftForInterestCalculation;
         this.taxGroup = taxGroup;
         this.withHoldTax = withHoldTax;
+        this.autoRenewal = autoRenewal;
         this.taxGroupOptions = taxGroupOptions;
         this.isDormancyTrackingActive = isDormancyTrackingActive;
         this.daysToInactive = daysToInactive;
@@ -547,4 +552,7 @@ public final class SavingsProductData implements Serializable {
         return AccountingRuleType.ACCRUAL_PERIODIC.getValue().toString().equals(this.accountingRule.getValue());
     }
 
+    public boolean isAutoRenewal() {
+        return autoRenewal;
+    }
 }

@@ -29,6 +29,7 @@ import org.apache.fineract.organisation.monetary.data.CurrencyData;
 import org.apache.fineract.organisation.staff.data.StaffData;
 import org.apache.fineract.portfolio.charge.data.ChargeData;
 import org.apache.fineract.portfolio.tax.data.TaxGroupData;
+import java.time.LocalDate;
 
 /**
  * Immutable data object representing abstract for Fixed and Recurring Deposit Accounts Accounts.
@@ -62,6 +63,10 @@ public class DepositAccountData {
     protected final EnumOptionData depositType;
     protected final BigDecimal minBalanceForInterestCalculation;
     protected final boolean withHoldTax;
+    protected final boolean autoRenewal;
+    protected final BigDecimal renewalInterestRate;
+    protected final BigDecimal renewalMaturityAmount;
+    protected final LocalDate renewalMaturityDate;
     protected final TaxGroupData taxGroup;
 
     // associations
@@ -86,6 +91,7 @@ public class DepositAccountData {
     protected final SavingsAccountChargeData annualFee;
 
     protected final DepositAccountInterestRateChartData chartTemplate;
+    private Integer subStatus;
 
     // import fields
     private Long productId;
@@ -120,6 +126,10 @@ public class DepositAccountData {
         this.depositType = null;
         this.minBalanceForInterestCalculation = null;
         this.withHoldTax = false;
+        this.autoRenewal = false;
+        this.renewalInterestRate = null;
+        this.renewalMaturityAmount = null;
+        this.renewalMaturityDate = null;
         this.taxGroup = null;
         this.summary = null;
         this.transactions = null;
@@ -148,7 +158,8 @@ public class DepositAccountData {
             final EnumOptionData interestCalculationType, final EnumOptionData interestCalculationDaysInYearType,
             final BigDecimal minRequiredOpeningBalance, final Integer lockinPeriodFrequency, final EnumOptionData lockinPeriodFrequencyType,
             final boolean withdrawalFeeForTransfers, final SavingsAccountSummaryData summary, final EnumOptionData depositType,
-            final BigDecimal minBalanceForInterestCalculation, final boolean withHoldTax, final TaxGroupData taxGroup) {
+            final BigDecimal minBalanceForInterestCalculation, final boolean withHoldTax, final boolean autoRenewal, final TaxGroupData taxGroup,
+            final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final LocalDate renewalMaturityDate) {
 
         final Collection<DepositProductData> productOptions = null;
         final Collection<StaffData> fieldOfficerOptions = null;
@@ -171,7 +182,8 @@ public class DepositAccountData {
                 lockinPeriodFrequency, lockinPeriodFrequencyType, withdrawalFeeForTransfers, summary, transactions, productOptions,
                 fieldOfficerOptions, interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges,
-                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, taxGroup);
+                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
     }
 
     public static DepositAccountData lookup(final Long id, final String accountNo, final EnumOptionData depositType) {
@@ -216,13 +228,19 @@ public class DepositAccountData {
         final boolean withHoldTax = false;
         final TaxGroupData taxGroup = null;
 
+        final boolean autoRenewal = false;
+        final BigDecimal renewalInterestRate = null;
+        final BigDecimal renewalMaturityAmount = null;
+        final LocalDate renewalMaturityDate = null;
+
         return new DepositAccountData(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
                 fieldOfficerId, fieldOfficerName, status, timeline, currency, interestRate, interestCompoundingPeriodType,
                 interestPostingPeriodType, interestCalculationType, interestCalculationDaysInYearType, minRequiredOpeningBalance,
                 lockinPeriodFrequency, lockinPeriodFrequencyType, withdrawalFeeForTransfers, summary, transactions, productOptions,
                 fieldOfficerOptions, interestCompoundingPeriodTypeOptions, interestPostingPeriodTypeOptions, interestCalculationTypeOptions,
                 interestCalculationDaysInYearTypeOptions, lockinPeriodFrequencyTypeOptions, withdrawalFeeTypeOptions, charges,
-                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, taxGroup);
+                chargeOptions, accountChart, chartTemplate, depositType, minBalanceForInterestCalculation, withHoldTax, autoRenewal, taxGroup,
+                renewalInterestRate, renewalMaturityAmount, renewalMaturityDate);
     }
 
     protected DepositAccountData(final Long id, final String accountNo, final String externalId, final Long groupId, final String groupName,
@@ -242,7 +260,7 @@ public class DepositAccountData {
             final Collection<SavingsAccountChargeData> charges, final Collection<ChargeData> chargeOptions,
             final DepositAccountInterestRateChartData accountChart, final DepositAccountInterestRateChartData chartTemplate,
             final EnumOptionData depositType, final BigDecimal minBalanceForInterestCalculation, final boolean withHoldTax,
-            final TaxGroupData taxGroup) {
+            final boolean autoRenewal, final TaxGroupData taxGroup, final BigDecimal renewalInterestRate, final BigDecimal renewalMaturityAmount, final LocalDate renewalMaturityDate) {
         this.id = id;
         this.accountNo = accountNo;
         this.externalId = externalId;
@@ -291,6 +309,10 @@ public class DepositAccountData {
         this.minBalanceForInterestCalculation = minBalanceForInterestCalculation;
         this.taxGroup = taxGroup;
         this.withHoldTax = withHoldTax;
+        this.autoRenewal = autoRenewal;
+        this.renewalInterestRate = renewalInterestRate;
+        this.renewalMaturityAmount = renewalMaturityAmount;
+        this.renewalMaturityDate = renewalMaturityDate;
     }
 
     private SavingsAccountChargeData getWithdrawalFee() {
@@ -334,5 +356,28 @@ public class DepositAccountData {
 
     public Collection<SavingsAccountChargeData> charges() {
         return (this.charges == null) ? new HashSet<SavingsAccountChargeData>() : this.charges;
+    }
+    public boolean isAutoRenewal() {
+        return autoRenewal;
+    }
+
+    public BigDecimal getRenewalInterestRate() {
+        return renewalInterestRate;
+    }
+
+    public BigDecimal getRenewalMaturityAmount() {
+        return renewalMaturityAmount;
+    }
+
+    public LocalDate getRenewalMaturityDate() {
+        return renewalMaturityDate;
+    }
+
+    public Integer getSubStatus() {
+        return subStatus;
+    }
+
+    public void setSubStatus(Integer subStatus) {
+        this.subStatus = subStatus;
     }
 }

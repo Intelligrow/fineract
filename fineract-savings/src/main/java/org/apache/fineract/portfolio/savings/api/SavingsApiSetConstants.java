@@ -40,7 +40,7 @@ public class SavingsApiSetConstants extends SavingsApiConstants {
                     feeOnMonthDayParamName, "currencyOptions", "interestCompoundingPeriodTypeOptions", "interestPostingPeriodTypeOptions",
                     "interestCalculationTypeOptions", "interestCalculationDaysInYearTypeOptions", "lockinPeriodFrequencyTypeOptions",
                     "withdrawalFeeTypeOptions", nominalAnnualInterestRateOverdraftParamName, minOverdraftForInterestCalculationParamName,
-                    withHoldTaxParamName, taxGroupIdParamName, isDormancyTrackingActiveParamName, daysToInactiveParamName,
+                    withHoldTaxParamName, autoRenewalParamName, taxGroupIdParamName, isDormancyTrackingActiveParamName, daysToInactiveParamName,
                     daysToDormancyParamName, daysToInactiveParamName, accountMappingForPaymentParamName));
 
     /**

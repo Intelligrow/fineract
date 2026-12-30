@@ -156,4 +156,28 @@ public class DepositAccountInterestRateChart extends AbstractPersistableCustom<L
     public boolean isPrimaryGroupingByAmount() {
         return this.chartFields.isPrimaryGroupingByAmount();
     }
+
+    public InterestRateChartFields getChartFields() {
+        return chartFields;
+    }
+
+    public void setChartFields(InterestRateChartFields chartFields) {
+        this.chartFields = chartFields;
+    }
+
+    public SavingsAccount getAccount() {
+        return account;
+    }
+
+    public void setAccount(SavingsAccount account) {
+        this.account = account;
+    }
+
+    public Set<DepositAccountInterestRateChartSlabs> getChartSlabs() {
+        return chartSlabs;
+    }
+
+    public void setChartSlabs(Set<DepositAccountInterestRateChartSlabs> chartSlabs) {
+        this.chartSlabs = chartSlabs;
+    }
 }
