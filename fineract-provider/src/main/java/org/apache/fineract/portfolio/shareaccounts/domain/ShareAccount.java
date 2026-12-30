@@ -396,7 +396,8 @@ public class ShareAccount extends AbstractPersistableCustom<Long> {
         this.approvedDate = approvedDate;
         this.approvedBy = approvedUser;
         for (ShareAccountTransaction transaction : this.shareAccountTransactions) {
-            transaction.approve();
+            if(transaction.isActive())
+                transaction.approve();
         }
         this.status = ShareAccountStatusType.APPROVED.getValue();
         this.totalSharesApproved = this.totalSharesPending;
@@ -420,7 +421,7 @@ public class ShareAccount extends AbstractPersistableCustom<Long> {
         this.totalSharesApproved = null;
         Long tempTotalShares = Long.valueOf(0);
         for (ShareAccountTransaction transaction : this.shareAccountTransactions) {
-            if (transaction.isPurchasTransaction()) {
+            if (transaction.isActive() && transaction.isPurchasTransaction()) {
                 transaction.undoApprove();
                 tempTotalShares += transaction.getTotalShares();
             }
