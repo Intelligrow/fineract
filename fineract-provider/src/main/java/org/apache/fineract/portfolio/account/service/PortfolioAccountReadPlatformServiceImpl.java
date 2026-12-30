@@ -173,6 +173,7 @@ public class PortfolioAccountReadPlatformServiceImpl implements PortfolioAccount
             sqlBuilder.append("c.id as clientId, c.display_name as clientName, ");
             sqlBuilder.append("g.id as groupId, g.display_name as groupName, ");
             sqlBuilder.append("sp.id as productId, sp.name as productName, ");
+            sqlBuilder.append("sa.deposit_type_enum as depositType, ");
             sqlBuilder.append("s.id as fieldOfficerId, s.display_name as fieldOfficerName, ");
             sqlBuilder.append("sa.currency_code as currencyCode, sa.currency_digits as currencyDigits,");
             sqlBuilder.append("sa.currency_multiplesof as inMultiplesOf, ");
@@ -206,6 +207,7 @@ public class PortfolioAccountReadPlatformServiceImpl implements PortfolioAccount
 
             final Long productId = rs.getLong("productId");
             final String productName = rs.getString("productName");
+            final Integer depositType = JdbcSupport.getInteger(rs, "depositType");
 
             final Long fieldOfficerId = rs.getLong("fieldOfficerId");
             final String fieldOfficerName = rs.getString("fieldOfficerName");
@@ -220,7 +222,7 @@ public class PortfolioAccountReadPlatformServiceImpl implements PortfolioAccount
                     currencyNameCode);
 
             return new PortfolioAccountData(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
-                    fieldOfficerId, fieldOfficerName, currency);
+                    fieldOfficerId, fieldOfficerName, currency, depositType);
         }
     }
 
@@ -284,7 +286,7 @@ public class PortfolioAccountReadPlatformServiceImpl implements PortfolioAccount
                     currencyNameCode);
 
             return new PortfolioAccountData(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
-                    fieldOfficerId, fieldOfficerName, currency, amtForTransfer);
+                    fieldOfficerId, fieldOfficerName, currency, null, amtForTransfer);
         }
     }
 
@@ -364,7 +366,7 @@ public class PortfolioAccountReadPlatformServiceImpl implements PortfolioAccount
                     currencyNameCode);
 
             return new PortfolioAccountData(id, accountNo, externalId, groupId, groupName, clientId, clientName, productId, productName,
-                    fieldOfficerId, fieldOfficerName, currency, amtForTransfer);
+                    fieldOfficerId, fieldOfficerName, currency, null, amtForTransfer);
         }
     }
 
