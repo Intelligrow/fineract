@@ -112,6 +112,7 @@ class ProgressiveEMICalculatorTest {
         Mockito.when(loanProductRelatedDetail.getInterestMethod()).thenReturn(InterestMethod.DECLINING_BALANCE);
         Mockito.when(loanProductRelatedDetail.getInterestCalculationPeriodMethod()).thenReturn(InterestCalculationPeriodMethod.DAILY);
         Mockito.when(loanProductRelatedDetail.isAllowPartialPeriodInterestCalculation()).thenReturn(true);
+        Mockito.when(loanProductRelatedDetail.getGraceOnInterestCharged()).thenReturn(0);
         Mockito.when(loanProductRelatedDetail.getGraceOnPrincipalPayment()).thenReturn(0);
         Mockito.when(loanProductRelatedDetail.getGraceOnInterestPayment()).thenReturn(0);
     }
@@ -204,6 +205,94 @@ class ProgressiveEMICalculatorTest {
         Assertions.assertTrue(interestScheduleModel.repaymentPeriods() != null);
         Assertions.assertEquals(4, interestScheduleModel.repaymentPeriods().size());
         Assertions.assertEquals(121, interestScheduleModel.getLoanTermInDays());
+    }
+
+    @Test
+    public void test_interestFreeGracePeriodsAreAppliedForFlatAndDecliningBalance() {
+        for (final InterestMethod interestMethod : List.of(InterestMethod.FLAT, InterestMethod.DECLINING_BALANCE)) {
+            Mockito.when(loanProductRelatedDetail.getGraceOnInterestCharged()).thenReturn(2);
+            Mockito.when(loanProductRelatedDetail.getAnnualNominalInterestRate()).thenReturn(BigDecimal.valueOf(12));
+            Mockito.when(loanProductRelatedDetail.getDaysInYearType()).thenReturn(DaysInYearType.DAYS_360.getValue());
+            Mockito.when(loanProductRelatedDetail.getDaysInMonthType()).thenReturn(DaysInMonthType.DAYS_30.getValue());
+            Mockito.when(loanProductRelatedDetail.getRepaymentPeriodFrequencyType()).thenReturn(PeriodFrequencyType.MONTHS);
+            Mockito.when(loanProductRelatedDetail.getRepayEvery()).thenReturn(1);
+            Mockito.when(loanProductRelatedDetail.getInterestMethod()).thenReturn(interestMethod);
+
+            final List<LoanScheduleModelRepaymentPeriod> repaymentPeriodData = List.of(
+                    periodData(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 2, 1)),
+                    periodData(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 3, 1)),
+                    periodData(LocalDate.of(2024, 3, 1), LocalDate.of(2024, 4, 1)),
+                    periodData(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 5, 1)));
+            final ProgressiveLoanInterestScheduleModel scheduleModel = emiCalculator
+                    .generatePeriodInterestScheduleModel(repaymentPeriodData, loanProductRelatedDetail, null, mc);
+
+            emiCalculator.addDisbursement(scheduleModel, LocalDate.of(2024, 1, 1), toMoney(1000));
+
+            for (int i = 0; i < scheduleModel.repaymentPeriods().size(); i++) {
+                final RepaymentPeriod repaymentPeriod = scheduleModel.repaymentPeriods().get(i);
+                if (i < 2) {
+                    Assertions.assertEquals(0.0, toDouble(repaymentPeriod.getDueInterest()), 0.001,
+                            "Interest should be waived in grace period " + (i + 1) + " for " + interestMethod);
+                } else {
+                    Assertions.assertTrue(repaymentPeriod.getDueInterest().isGreaterThanZero(),
+                            "Interest should be charged after grace for " + interestMethod);
+                }
+                Assertions.assertTrue(repaymentPeriod.getDuePrincipal().isGreaterThanZero(),
+                        "Principal should continue to amortize for " + interestMethod);
+            }
+            Assertions.assertEquals(0.0, toDouble(scheduleModel.getLastRepaymentPeriod().getOutstandingLoanBalance()), 0.01,
+                    "Loan should amortize to zero for " + interestMethod);
+        }
+    }
+
+    @Test
+    public void test_interestFreeGracePeriodsArePreservedWhenRateFactorsAreRecalculated() {
+        Mockito.when(loanProductRelatedDetail.getGraceOnInterestCharged()).thenReturn(2);
+        Mockito.when(loanProductRelatedDetail.getAnnualNominalInterestRate()).thenReturn(BigDecimal.valueOf(12));
+        Mockito.when(loanProductRelatedDetail.getDaysInYearType()).thenReturn(DaysInYearType.DAYS_360.getValue());
+        Mockito.when(loanProductRelatedDetail.getDaysInMonthType()).thenReturn(DaysInMonthType.DAYS_30.getValue());
+        Mockito.when(loanProductRelatedDetail.getRepaymentPeriodFrequencyType()).thenReturn(PeriodFrequencyType.MONTHS);
+        Mockito.when(loanProductRelatedDetail.getRepayEvery()).thenReturn(1);
+
+        final List<LoanScheduleModelRepaymentPeriod> repaymentPeriodData = List.of(
+                periodData(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 2, 1)),
+                periodData(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 3, 1)),
+                periodData(LocalDate.of(2024, 3, 1), LocalDate.of(2024, 4, 1)),
+                periodData(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 5, 1)));
+        final ProgressiveLoanInterestScheduleModel scheduleModel = emiCalculator.generatePeriodInterestScheduleModel(repaymentPeriodData,
+                loanProductRelatedDetail, null, mc);
+        emiCalculator.addDisbursement(scheduleModel, LocalDate.of(2024, 1, 1), toMoney(1000));
+
+        emiCalculator.changeInterestRate(scheduleModel, LocalDate.of(2024, 1, 15), BigDecimal.valueOf(18));
+
+        Assertions.assertEquals(0.0, toDouble(scheduleModel.repaymentPeriods().get(0).getDueInterest()), 0.001);
+        Assertions.assertEquals(0.0, toDouble(scheduleModel.repaymentPeriods().get(1).getDueInterest()), 0.001);
+        Assertions.assertTrue(scheduleModel.repaymentPeriods().get(2).getDueInterest().isGreaterThanZero());
+    }
+
+    @Test
+    public void test_interestPaymentGraceStillDefersInterestOutsideInterestFreeGrace() {
+        Mockito.when(loanProductRelatedDetail.getGraceOnInterestCharged()).thenReturn(1);
+        Mockito.when(loanProductRelatedDetail.getGraceOnInterestPayment()).thenReturn(2);
+        Mockito.when(loanProductRelatedDetail.getAnnualNominalInterestRate()).thenReturn(BigDecimal.valueOf(12));
+        Mockito.when(loanProductRelatedDetail.getDaysInYearType()).thenReturn(DaysInYearType.DAYS_360.getValue());
+        Mockito.when(loanProductRelatedDetail.getDaysInMonthType()).thenReturn(DaysInMonthType.DAYS_30.getValue());
+        Mockito.when(loanProductRelatedDetail.getRepaymentPeriodFrequencyType()).thenReturn(PeriodFrequencyType.MONTHS);
+        Mockito.when(loanProductRelatedDetail.getRepayEvery()).thenReturn(1);
+
+        final List<LoanScheduleModelRepaymentPeriod> repaymentPeriodData = List.of(
+                periodData(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 2, 1)),
+                periodData(LocalDate.of(2024, 2, 1), LocalDate.of(2024, 3, 1)),
+                periodData(LocalDate.of(2024, 3, 1), LocalDate.of(2024, 4, 1)),
+                periodData(LocalDate.of(2024, 4, 1), LocalDate.of(2024, 5, 1)));
+        final ProgressiveLoanInterestScheduleModel scheduleModel = emiCalculator.generatePeriodInterestScheduleModel(repaymentPeriodData,
+                loanProductRelatedDetail, null, mc);
+        emiCalculator.addDisbursement(scheduleModel, LocalDate.of(2024, 1, 1), toMoney(1000));
+
+        final RepaymentPeriod interestFreePeriod = scheduleModel.repaymentPeriods().get(0);
+        final RepaymentPeriod interestPaymentGracePeriod = scheduleModel.repaymentPeriods().get(1);
+        Assertions.assertTrue(interestFreePeriod.getCalculatedDueInterest().isZero());
+        Assertions.assertTrue(interestPaymentGracePeriod.getCalculatedDueInterest().isGreaterThanZero());
     }
 
     @Test
