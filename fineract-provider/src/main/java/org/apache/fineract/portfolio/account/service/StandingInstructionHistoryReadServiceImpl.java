@@ -242,11 +242,11 @@ public class StandingInstructionHistoryReadServiceImpl implements StandingInstru
             EnumOptionData fromAccountType = null;
             if (fromSavingsAccountId != null) {
                 fromAccount = new PortfolioAccountData(fromSavingsAccountId, fromSavingsAccountNo, null, null, null, null, null,
-                        fromProductId, fromProductName, null, null, null);
+                        fromProductId, fromProductName, null, null, null, null);
                 fromAccountType = accountType(PortfolioAccountType.SAVINGS);
             } else if (fromLoanAccountId != null) {
                 fromAccount = new PortfolioAccountData(fromLoanAccountId, fromLoanAccountNo, null, null, null, null, null,
-                        fromLoanProductId, fromLoanProductName, null, null, null);
+                        fromLoanProductId, fromLoanProductName, null, null, null, null);
                 fromAccountType = accountType(PortfolioAccountType.LOAN);
             }
 
@@ -263,11 +263,11 @@ public class StandingInstructionHistoryReadServiceImpl implements StandingInstru
 
             if (toSavingsAccountId != null) {
                 toAccount = new PortfolioAccountData(toSavingsAccountId, toSavingsAccountNo, null, null, null, null, null, toProductId,
-                        toProductName, null, null, null);
+                        toProductName, null, null, null, null);
                 toAccountType = accountType(PortfolioAccountType.SAVINGS);
             } else if (toLoanAccountId != null) {
                 toAccount = new PortfolioAccountData(toLoanAccountId, toLoanAccountNo, null, null, null, null, null, toLoanProductId,
-                        toLoanProductName, null, null, null);
+                        toLoanProductName, null, null, null, null);
                 toAccountType = accountType(PortfolioAccountType.LOAN);
             }
 

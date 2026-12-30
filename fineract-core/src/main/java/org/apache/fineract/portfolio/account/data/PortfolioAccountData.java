@@ -46,6 +46,7 @@ public class PortfolioAccountData implements Serializable {
     private final Long fieldOfficerId;
     private final String fieldOfficerName;
     private final CurrencyData currency;
+    private final Integer depositType;
     private final BigDecimal amtForTransfer;
 
     public static PortfolioAccountData lookup(final Long accountId, final String accountNo) {
@@ -54,7 +55,7 @@ public class PortfolioAccountData implements Serializable {
 
     public PortfolioAccountData(final Long id, final String accountNo, final String externalId, final Long groupId, final String groupName,
             final Long clientId, final String clientName, final Long productId, final String productName, final Long fieldOfficerId,
-            final String fieldOfficerName, final CurrencyData currency) {
+            final String fieldOfficerName, final CurrencyData currency, final Integer depositType) {
         this.id = id;
         this.accountNo = accountNo;
         this.externalId = externalId;
@@ -67,6 +68,7 @@ public class PortfolioAccountData implements Serializable {
         this.fieldOfficerId = fieldOfficerId;
         this.fieldOfficerName = fieldOfficerName;
         this.currency = currency;
+        this.depositType = depositType;
         this.amtForTransfer = null;
     }
 
