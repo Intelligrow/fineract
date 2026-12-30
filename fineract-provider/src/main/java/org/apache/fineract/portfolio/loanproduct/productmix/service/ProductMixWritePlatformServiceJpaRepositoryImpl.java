@@ -18,12 +18,8 @@
  */
 package org.apache.fineract.portfolio.loanproduct.productmix.service;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+
 import org.apache.fineract.infrastructure.core.exception.ErrorHandler;
 import org.apache.fineract.infrastructure.security.service.PlatformSecurityContext;
 import org.apache.fineract.portfolio.loanproduct.domain.LoanProduct;
@@ -119,7 +115,7 @@ public class ProductMixWritePlatformServiceJpaRepositoryImpl implements ProductM
                 return ProductMixUpdateResponse.builder().productId(productId).changes(changes).build();
             }
 
-            final Set<Long> restrictedIds = Set.copyOf(restrictedProducts);
+            final Set<Long> restrictedIds = new HashSet<>(restrictedProducts);
             final List<ProductMix> productMixesToRemove = updateRestrictedIds(restrictedIds, existedProductMixes);
             final Map<Long, LoanProduct> restrictedProductsAsMap = getRestrictedProducts(restrictedIds);
             createNewProductMix(restrictedProductsAsMap, productId, existedProductMixes);
