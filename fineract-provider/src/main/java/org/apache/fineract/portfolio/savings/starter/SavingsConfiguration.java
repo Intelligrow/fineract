@@ -385,7 +385,8 @@ public class SavingsConfiguration {
             GSIMRepositoy gsimRepository, SavingsAccountInterestPostingService savingsAccountInterestPostingService,
             SavingsAccountPostInterestService savingsAccountPostInterestService,
             SavingsAccountActivationService savingsAccountActivationService, ExternalIdFactory externalIdFactory,
-            ErrorHandler errorHandler,DepositAccountAssembler depositAccountAssembler, DepositAccountAutoRenewalHistoryRepository historyRepository) {
+            ErrorHandler errorHandler,DepositAccountAssembler depositAccountAssembler, DepositAccountAutoRenewalHistoryRepository historyRepository,
+            AgentCollectionWritePlatformService agentCollectionWritePlatformService) {
         return new SavingsAccountWritePlatformServiceJpaRepositoryImpl(context, fromApiJsonDeserializer, savingAccountRepositoryWrapper,
                 staffRepository, savingsAccountTransactionRepository, savingAccountAssembler, savingsAccountTransactionDataValidator,
                 savingsAccountChargeDataValidator, paymentDetailWritePlatformService, journalEntryWritePlatformService,
@@ -393,7 +394,7 @@ public class SavingsConfiguration {
                 chargeRepository, savingsAccountChargeRepository, holidayRepository, workingDaysRepository, configurationDomainService,
                 depositAccountOnHoldTransactionRepository, entityDatatableChecksWritePlatformService, appuserRepository,
                 standingInstructionRepository, businessEventNotifierService, gsimRepository, savingsAccountInterestPostingService,
-                savingsAccountPostInterestService, savingsAccountActivationService, externalIdFactory, errorHandler,depositAccountAssembler, historyRepository);
+                savingsAccountPostInterestService, savingsAccountActivationService, externalIdFactory, errorHandler,depositAccountAssembler, historyRepository, agentCollectionWritePlatformService);
     }
 
     @Bean
