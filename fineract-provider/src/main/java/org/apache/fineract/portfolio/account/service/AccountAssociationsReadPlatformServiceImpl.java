@@ -129,6 +129,18 @@ public class AccountAssociationsReadPlatformServiceImpl implements AccountAssoci
         return hasActiveAccount;
     }
 
+    @Override
+    public boolean isLinkedWithShareAccountAllowingInactiveDividends(final Long savingsId) {
+
+        final String sql = "select count(*) from m_share_account "
+                + "where savings_account_id = ? "
+                + "and allow_dividends_inactive_clients = true";
+
+        final Integer count = this.jdbcTemplate.queryForObject(sql, Integer.class, savingsId);
+
+        return count != null && count > 0;
+    }
+
     private static final class AccountAssociationsMapper implements RowMapper<AccountAssociationsData> {
 
         private final String schemaSql;
