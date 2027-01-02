@@ -178,4 +178,12 @@ public final class DepositAccountInterestRateChartData {
     public LocalDate fromDate() {
         return this.fromDate;
     }
+
+    public Collection<DepositAccountInterestRateChartSlabData> getChartSlabs() {
+        return chartSlabs;
+    }
+
+    public void setChartSlabs(Collection<DepositAccountInterestRateChartSlabData> chartSlabs) {
+        this.chartSlabs = chartSlabs;
+    }
 }

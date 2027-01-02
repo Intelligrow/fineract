@@ -41,6 +41,8 @@ public interface DepositAccountWritePlatformService {
 
     CommandProcessingResult withdrawal(Long savingsId, JsonCommand command, DepositAccountType depositAccountType);
 
+    CommandProcessingResult renewAccount(Long savingsId, JsonCommand command);
+
     CommandProcessingResult calculateInterest(Long savingsId, DepositAccountType depositAccountType);
 
     CommandProcessingResult postInterest(Long savingsId, DepositAccountType depositAccountType);
@@ -87,4 +89,6 @@ public interface DepositAccountWritePlatformService {
     void updateMaturityDetails(Long depositAccountId, DepositAccountType depositAccountType);
 
     SavingsAccountTransaction mandatorySavingsAccountDeposit(SavingsAccountTransactionDTO accountTransactionDTO);
+
+    CommandProcessingResult postInterestAfterAutoRenewal(final Long accountId, final DepositAccountType depositAccountType);
 }

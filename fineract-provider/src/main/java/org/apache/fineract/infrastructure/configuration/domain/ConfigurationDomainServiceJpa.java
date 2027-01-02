@@ -600,6 +600,30 @@ public class ConfigurationDomainServiceJpa implements ConfigurationDomainService
     }
 
     @Override
+    public boolean isWaitPeriodForFDAutoRenewal() {
+        final String propertyName = GlobalConfigurationConstants.WAIT_PERIOD_FOR_FD_AUTO_RENEWAL;
+        final GlobalConfigurationPropertyData property = getGlobalConfigurationPropertyData(propertyName);
+
+        if(property != null) {
+            return property.isEnabled();
+        }
+
+        return false;
+    }
+
+    @Override
+    public Integer retrieveFdAutoRenewalValue() {
+        final String propertyName = GlobalConfigurationConstants.WAIT_PERIOD_FOR_FD_AUTO_RENEWAL;
+        final GlobalConfigurationPropertyData property = getGlobalConfigurationPropertyData(propertyName);
+        int value = 0;
+        if(property != null) {
+            value = property.getValue().intValue();
+        }
+
+        return value;
+    }
+
+    @Override
     public String getIncomeExpenseGlAccounts() {
         final GlobalConfigurationPropertyData property = getGlobalConfigurationPropertyData(
                 GlobalConfigurationConstants.INCOME_EXPENSE_GL_ACCOUNTS);

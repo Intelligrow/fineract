@@ -224,6 +224,13 @@ public class DepositAccountTermAndPreClosure extends AbstractPersistableCustom<L
         this.depositAmount = depositAmount;
     }
 
+    public LocalDate getMaturityLocalDate() {
+        LocalDate maturityLocalDate = null;
+        if (this.maturityDate != null) {
+            maturityLocalDate = this.maturityDate;
+        }
+        return maturityLocalDate;
+    }
     public LocalDate getMaturityDate() {
         return this.maturityDate;
     }
@@ -319,6 +326,27 @@ public class DepositAccountTermAndPreClosure extends AbstractPersistableCustom<L
 
     public boolean isAfterExpectedFirstDepositDate(final LocalDate compareDate) {
         return this.expectedFirstDepositOnDate != null && DateUtils.isAfter(compareDate, getExpectedFirstDepositOnDate());
+    }
+
+    public void setMaturityDate(LocalDate maturityDate) {
+        this.maturityDate = maturityDate;
+    }
+
+
+    public BigDecimal getMaturityAmount() {
+        return maturityAmount;
+    }
+
+    public void setMaturityAmount(BigDecimal maturityAmount) {
+        this.maturityAmount = maturityAmount;
+    }
+
+    public BigDecimal getDepositAmount() {
+        return depositAmount;
+    }
+
+    public void setDepositAmount(BigDecimal depositAmount) {
+        this.depositAmount = depositAmount;
     }
 
     public Integer getOnAccountClosureType() {

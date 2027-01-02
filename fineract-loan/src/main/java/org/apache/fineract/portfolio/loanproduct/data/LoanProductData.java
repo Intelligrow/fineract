@@ -1360,7 +1360,7 @@ public class LoanProductData implements Serializable {
                 getInterestRecalculationRestOnDayType(), compoundingCalendarData, getRecalculationCompoundingFrequencyType(),
                 getRecalculationCompoundingFrequencyInterval(), getInterestRecalculationCompoundingNthDayType(),
                 getInterestRecalculationCompoundingWeekDayType(), getInterestRecalculationCompoundingOnDayType(),
-                isCompoundingToBePostedAsTransaction(), allowCompoundingOnEod(), disallowInterestCalculationOnPastDue());
+                isCompoundingToBePostedAsTransaction(), allowCompoundingOnEod(), disallowInterestCalculationOnPastDue(), isArrearsBasedOnOriginalSchedule());
     }
 
     private EnumOptionData getRescheduleStrategyType() {
@@ -1460,6 +1460,11 @@ public class LoanProductData implements Serializable {
     @SuppressFBWarnings("NP_BOOLEAN_RETURN_NULL")
     public Boolean disallowInterestCalculationOnPastDue() {
         return isInterestRecalculationEnabled() ? this.interestRecalculationData.disallowInterestCalculationOnPastDue() : null;
+    }
+
+    @SuppressFBWarnings("NP_BOOLEAN_RETURN_NULL")
+    public Boolean isArrearsBasedOnOriginalSchedule() {
+        return isInterestRecalculationEnabled() ? this.interestRecalculationData.isArrearsBasedOnOriginalSchedule() : null;
     }
 
     public void setLoanProductConfigurableAttributes(LoanProductConfigurableAttributes loanProductConfigurableAttributes) {

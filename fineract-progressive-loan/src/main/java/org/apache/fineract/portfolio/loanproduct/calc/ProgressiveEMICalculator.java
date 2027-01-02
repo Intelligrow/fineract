@@ -635,12 +635,27 @@ public final class ProgressiveEMICalculator implements EMICalculator {
     @Override
     public void calculateRateFactorForRepaymentPeriod(final RepaymentPeriod repaymentPeriod,
             final ProgressiveLoanInterestScheduleModel scheduleModel) {
+        final boolean interestFreeGracePeriod = isInterestFreeGracePeriod(repaymentPeriod, scheduleModel);
         repaymentPeriod.getInterestPeriods().forEach(interestPeriod -> {
             interestPeriod.setRateFactor(calculateRateFactorPerPeriod(scheduleModel, repaymentPeriod, interestPeriod.getFromDate(),
                     interestPeriod.getDueDate()));
             interestPeriod.setRateFactorTillPeriodDueDate(calculateRateFactorPerPeriodForInterest(scheduleModel, repaymentPeriod,
                     interestPeriod.getFromDate(), repaymentPeriod.getDueDate()));
+            if (interestFreeGracePeriod) {
+                interestPeriod.setRateFactor(BigDecimal.ZERO);
+                interestPeriod.setRateFactorTillPeriodDueDate(BigDecimal.ZERO);
+            }
         });
+    }
+
+    private boolean isInterestFreeGracePeriod(final RepaymentPeriod repaymentPeriod,
+            final ProgressiveLoanInterestScheduleModel scheduleModel) {
+        final Integer gracePeriods = scheduleModel.loanProductRelatedDetail().getGraceOnInterestCharged();
+        if (gracePeriods == null || gracePeriods <= 0) {
+            return false;
+        }
+        final int periodIndex = scheduleModel.repaymentPeriods().indexOf(repaymentPeriod);
+        return periodIndex >= 0 && periodIndex < gracePeriods;
     }
 
     @NotNull
