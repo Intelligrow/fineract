@@ -481,6 +481,10 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
                 ShareAccountTransaction transaction = (ShareAccountTransaction) changes
                         .get(ShareAccountApiConstants.requestedshares_paramname);
                 transaction = account.getShareAccountTransaction(transaction);
+                Long redeemShares = transaction.getTotalShares();
+                ShareProduct shareProduct = account.getShareProduct();
+                shareProduct.removeSubscribedShares(redeemShares);
+                this.shareProductRepository.saveAndFlush(shareProduct);
                 Set<ShareAccountTransaction> transactions = new HashSet<>();
                 transactions.add(transaction);
                 this.journalEntryWritePlatformService.createJournalEntriesForShares(populateJournalEntries(account, transactions));

@@ -202,7 +202,8 @@ public class ShareAccountReadPlatformServiceImpl implements ShareAccountReadPlat
         if (fetchInActiveAccounts) {
             String formattedStartDate = DATE_TIME_FORMATTER.format(startDate);
             sb.append(" and (sa.status_enum = ? or (sa.status_enum = ? ");
-            sb.append(" and sa.closed_date > '" + formattedStartDate + "')) ");
+            sb.append(" and sa.closed_date > '" + formattedStartDate + "'");
+            sb.append(" and sa.allow_dividends_inactive_clients = true)) ");
             params.add(ShareAccountStatusType.CLOSED.getValue());
         } else {
             sb.append(" and sa.status_enum = ? ");
