@@ -432,6 +432,16 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
         final SavingsAccountTransaction deposit = this.depositAccountDomainService.handleRDDeposit(account, fmt, transactionDate,
                 transactionAmount, paymentDetail, isRegularTransaction);
 
+        final String noteText = command.stringValueOfParameterNamed("note");
+        if (StringUtils.isNotBlank(noteText)) {
+            if (deposit.getId() == null) {
+                saveTransactionToGenerateTransactionId(deposit);
+            }
+            final Note note = Note.savingsTransactionNote(account, deposit, noteText);
+            changes.put("note", noteText);
+            this.noteRepository.save(note);
+        }
+
         return new CommandProcessingResultBuilder() //
                 .withEntityId(deposit.getId()) //
                 .withOfficeId(account.officeId()) //
@@ -1006,6 +1016,20 @@ public class DepositAccountWritePlatformServiceJpaRepositoryImpl implements Depo
             transaction = account.withdraw(transactionDTO, true, false, relaxingDaysConfigForPivotDate, refNo.toString());
         }
         final Long newtransactionId = saveTransactionToGenerateTransactionId(transaction);
+
+        String noteText = command.stringValueOfParameterNamed("note");
+        if (noteText == null) {
+            final List<Note> existingNotes = this.noteRepository.findBySavingsTransactionId(transactionId);
+            if (existingNotes != null && !existingNotes.isEmpty()) {
+                noteText = existingNotes.get(0).getNote();
+            }
+        }
+        if (StringUtils.isNotBlank(noteText)) {
+            final Note note = Note.savingsTransactionNote(account, transaction, noteText);
+            changes.put("note", noteText);
+            this.noteRepository.save(note);
+        }
+
         boolean isInterestTransfer = false;
         final LocalDate postInterestOnDate = null;
         final boolean postReversals = false;

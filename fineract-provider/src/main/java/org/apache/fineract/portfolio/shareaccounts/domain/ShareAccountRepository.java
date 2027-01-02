@@ -23,4 +23,7 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ShareAccountRepository extends JpaRepository<ShareAccount, Long>, JpaSpecificationExecutor<ShareAccount> {
 
+    boolean existsByExternalId(String externalId);
+
+    boolean existsByExternalIdAndIdNot(String externalId, Long id);
 }

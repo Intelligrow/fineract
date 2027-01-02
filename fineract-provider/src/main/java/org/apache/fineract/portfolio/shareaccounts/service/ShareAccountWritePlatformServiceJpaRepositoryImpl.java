@@ -38,6 +38,7 @@ import org.apache.fineract.infrastructure.core.api.JsonCommand;
 import org.apache.fineract.infrastructure.core.data.CommandProcessingResult;
 import org.apache.fineract.infrastructure.core.data.CommandProcessingResultBuilder;
 import org.apache.fineract.infrastructure.core.exception.ErrorHandler;
+import org.apache.fineract.infrastructure.core.exception.PlatformDataIntegrityException;
 import org.apache.fineract.infrastructure.core.service.DateUtils;
 import org.apache.fineract.infrastructure.event.business.domain.share.ShareAccountApproveBusinessEvent;
 import org.apache.fineract.infrastructure.event.business.domain.share.ShareAccountCreateBusinessEvent;
@@ -80,6 +81,7 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
     public CommandProcessingResult createShareAccount(JsonCommand jsonCommand) {
         try {
             ShareAccount account = this.accountDataSerializer.validateAndCreate(jsonCommand);
+            validateUniqueExternalId(jsonCommand.stringValueOfParameterNamedAllowingNull("externalId"), null);
             this.shareAccountRepository.saveAndFlush(account);
             generateAccountNumber(account);
             journalEntryWritePlatformService.createJournalEntriesForShares(
@@ -169,6 +171,9 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
             LocalDate transactionDate = DateUtils.getBusinessLocalDate();
             ShareAccount account = this.shareAccountRepository.findOneWithNotFoundDetection(accountId);
             Map<String, Object> changes = this.accountDataSerializer.validateAndUpdate(jsonCommand, account);
+            if (changes.containsKey("externalId")) {
+                validateUniqueExternalId(jsonCommand.stringValueOfParameterNamedAllowingNull("externalId"), account.getId());
+            }
             if (!changes.isEmpty()) {
                 this.shareAccountRepository.save(account);
             }
@@ -499,7 +504,27 @@ public class ShareAccountWritePlatformServiceJpaRepositoryImpl implements ShareA
         }
     }
 
+    private void validateUniqueExternalId(final String externalId, final Long currentAccountId) {
+        if (StringUtils.isBlank(externalId)) {
+            return;
+        }
+        final String trimmed = externalId.trim();
+        final boolean duplicateExists = currentAccountId == null
+                ? this.shareAccountRepository.existsByExternalId(trimmed)
+                : this.shareAccountRepository.existsByExternalIdAndIdNot(trimmed, currentAccountId);
+        if (duplicateExists) {
+            throw new PlatformDataIntegrityException("error.msg.shareaccount.duplicate.externalId",
+                    "Share account with externalId `" + trimmed + "` already exists", "externalId", trimmed);
+        }
+    }
+
     private void handleDataIntegrityIssues(final JsonCommand command, final Throwable realCause, final Exception dve) {
+        final String realCauseMsg = realCause != null ? realCause.getMessage() : "";
+        if (realCauseMsg != null && (realCauseMsg.contains("external_id") || realCauseMsg.contains("UQ_m_share_account_external_id"))) {
+            final String externalId = command.stringValueOfParameterNamedAllowingNull("externalId");
+            throw new PlatformDataIntegrityException("error.msg.shareaccount.duplicate.externalId",
+                    "Share account with externalId `" + externalId + "` already exists", "externalId", externalId);
+        }
         throw ErrorHandler.getMappable(dve, "error.msg.shareaccount.unknown.data.integrity.issue",
                 "Unknown data integrity issue with resource.");
     }

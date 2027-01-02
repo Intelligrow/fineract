@@ -43,4 +43,12 @@ public class ShareAccountRepositoryWrapper {
     public void saveAndFlush(final ShareAccount shareAccount) {
         this.shareAccountRepository.saveAndFlush(shareAccount);
     }
+
+    public boolean existsByExternalId(final String externalId) {
+        return this.shareAccountRepository.existsByExternalId(externalId);
+    }
+
+    public boolean existsByExternalIdAndIdNot(final String externalId, final Long id) {
+        return this.shareAccountRepository.existsByExternalIdAndIdNot(externalId, id);
+    }
 }
