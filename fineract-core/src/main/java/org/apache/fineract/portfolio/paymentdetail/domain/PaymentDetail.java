@@ -24,6 +24,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.Map;
+
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.fineract.infrastructure.core.api.JsonCommand;
@@ -39,7 +40,7 @@ import org.apache.fineract.portfolio.paymenttype.domain.PaymentType;
 public class PaymentDetail extends AbstractPersistableCustom<Long> {
 
     @ManyToOne
-    @JoinColumn(name = "payment_type_id", nullable = false)
+    @JoinColumn(name = "payment_type_id")
     private PaymentType paymentType;
 
     @Column(name = "account_number", length = 50)
@@ -82,7 +83,9 @@ public class PaymentDetail extends AbstractPersistableCustom<Long> {
         if (StringUtils.isNotBlank(bankNumber)) {
             changes.put(PaymentDetailConstants.bankNumberParamName, bankNumber);
         }
-        changes.put("paymentTypeId", paymentType.getId());
+        if(paymentType!=null) {
+            changes.put("paymentTypeId", paymentType.getId());
+        }
         return new PaymentDetail(paymentType, accountNumber, checkNumber, routingCode, receiptNumber, bankNumber);
     }
 
