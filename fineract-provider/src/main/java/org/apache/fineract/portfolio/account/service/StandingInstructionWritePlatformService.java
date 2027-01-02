@@ -29,4 +29,6 @@ public interface StandingInstructionWritePlatformService {
 
     CommandProcessingResult delete(Long id);
 
+    void deleteStandingInstructionsByLoanId(Long loanId);
+
 }

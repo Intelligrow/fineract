@@ -51,6 +51,7 @@ import org.apache.fineract.portfolio.account.service.StandingInstructionWritePla
 import org.apache.fineract.portfolio.client.service.ClientReadPlatformService;
 import org.apache.fineract.portfolio.common.service.DropdownReadPlatformService;
 import org.apache.fineract.portfolio.loanaccount.domain.LoanAccountDomainService;
+import org.apache.fineract.portfolio.loanaccount.domain.LoanRepository;
 import org.apache.fineract.portfolio.loanaccount.service.LoanAssembler;
 import org.apache.fineract.portfolio.loanaccount.service.LoanReadPlatformService;
 import org.apache.fineract.portfolio.loanaccount.service.adjustment.LoanAdjustmentService;
@@ -128,8 +129,9 @@ public class AccountConfiguration {
     @ConditionalOnMissingBean(StandingInstructionWritePlatformService.class)
     public StandingInstructionWritePlatformService standingInstructionWritePlatformService(
             StandingInstructionDataValidator standingInstructionDataValidator, StandingInstructionAssembler standingInstructionAssembler,
-            AccountTransferDetailRepository accountTransferDetailRepository, StandingInstructionRepository standingInstructionRepository) {
+            AccountTransferDetailRepository accountTransferDetailRepository, StandingInstructionRepository standingInstructionRepository,
+            LoanRepository loanRepository) {
         return new StandingInstructionWritePlatformServiceImpl(standingInstructionDataValidator, standingInstructionAssembler,
-                accountTransferDetailRepository, standingInstructionRepository);
+                accountTransferDetailRepository, standingInstructionRepository, loanRepository);
     }
 }
