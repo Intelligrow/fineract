@@ -28,6 +28,8 @@ public interface AccountAssociationsReadPlatformService {
 
     boolean isLinkedWithAnyActiveAccount(Long savingsId);
 
+    boolean isLinkedWithShareAccountAllowingInactiveDividends(Long savingsId);
+
     PortfolioAccountData retriveSavingsLinkedAssociation(Long savingsId);
 
     Collection<AccountAssociationsData> retriveLoanAssociations(Long loanId, Integer associationType);

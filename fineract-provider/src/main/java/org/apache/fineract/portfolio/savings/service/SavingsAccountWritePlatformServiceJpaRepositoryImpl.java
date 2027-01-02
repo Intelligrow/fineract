@@ -1057,6 +1057,16 @@ public class SavingsAccountWritePlatformServiceJpaRepositoryImpl implements Savi
         final SavingsAccount account = this.savingAccountAssembler.assembleFrom(savingsId, false);
         this.savingsAccountTransactionDataValidator.validateClosing(command, account);
 
+        final boolean isLinkedWithShareAccount = this.accountAssociationsReadPlatformService
+                .isLinkedWithShareAccountAllowingInactiveDividends(savingsId);
+
+        if (isLinkedWithShareAccount) {
+            final String defaultUserMessage = "Closing savings account with id:" + savingsId
+                    + " is not allowed, since it is linked with a share account that allows dividends for inactive shares";
+
+            throw new SavingsAccountClosingNotAllowedException("linked", defaultUserMessage, savingsId);
+        }
+
         final boolean isLinkedWithAnyActiveLoan = this.accountAssociationsReadPlatformService.isLinkedWithAnyActiveAccount(savingsId);
 
         if (isLinkedWithAnyActiveLoan) {
