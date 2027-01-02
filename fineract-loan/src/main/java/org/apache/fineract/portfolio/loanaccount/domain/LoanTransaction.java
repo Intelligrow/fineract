@@ -328,6 +328,14 @@ public class LoanTransaction extends AbstractAuditableWithUTCDateTimeCustom<Long
             newTransaction.setLoanReAmortizationParameter(loanTransaction.getLoanReAmortizationParameter().getCopy(newTransaction));
         }
         newTransaction.setClassification(loanTransaction.getClassification());
+        if (LoanTransactionType.CHARGE_ADJUSTMENT.equals(loanTransaction.getTypeOf())) {
+            loanTransaction.getLoanTransactionRelations().forEach(relation ->
+                    newTransaction.getLoanTransactionRelations().add(
+                            LoanTransactionRelation.linkToCharge(
+                                    newTransaction,
+                                    relation.getToCharge(),
+                                    relation.getRelationType())));
+        }
         return newTransaction;
     }
 
